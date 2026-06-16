@@ -1,0 +1,56 @@
+{
+  "portrait": {
+    "label": "Portrait",
+    "title": "頭像委託",
+    "themeColor": "#AFC7E6",
+    "cover": "/assets/covers/cover-portrait.webp",
+    "tags": ["頭像", "單人", "柔光"],
+    "thumbs": [],
+    "gallery": []
+  },
+  "bustup": {
+    "label": "Bust Up",
+    "title": "半身委託",
+    "themeColor": "#D8C4B5",
+    "cover": "/assets/covers/cover-portrait.webp",
+    "tags": ["半身", "角色", "氣氛"],
+    "thumbs": [],
+    "gallery": []
+  },
+  "fullbody": {
+    "label": "Full Body",
+    "title": "全身立繪",
+    "themeColor": "#C8D8A8",
+    "cover": "/assets/covers/cover-portrait.webp",
+    "tags": ["全身", "立繪", "設定"],
+    "thumbs": [],
+    "gallery": []
+  },
+  "couple": {
+    "label": "Couple",
+    "title": "雙人委託",
+    "themeColor": "#DCCEB5",
+    "cover": "/assets/covers/cover-portrait.webp",
+    "tags": ["雙人", "CP", "互動"],
+    "thumbs": [],
+    "gallery": []
+  },
+  "dream": {
+    "label": "Dream",
+    "title": "夢向委託",
+    "themeColor": "#E9C6D7",
+    "cover": "/assets/covers/cover-portrait.webp",
+    "tags": ["夢向", "情境", "收藏"],
+    "thumbs": [],
+    "gallery": []
+  },
+  "chibi": {
+    "label": "Chibi",
+    "title": "Q版委託",
+    "themeColor": "#C9DDE2",
+    "cover": "/assets/covers/cover-portrait.webp",
+    "tags": ["Q版", "可愛", "小物"],
+    "thumbs": [],
+    "gallery": []
+  }
+}

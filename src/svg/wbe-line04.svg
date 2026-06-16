@@ -1,0 +1,12 @@
+<svg width="411" height="1" viewBox="0 0 411 1" fill="none" xmlns="http://www.w3.org/2000/svg">
+<foreignObject x="-15.8" y="-15.8" width="442.6" height="32.6"><div xmlns="http://www.w3.org/1999/xhtml" style="backdrop-filter:blur(7.9px);height:100%;width:100%"></div></foreignObject><path data-figma-bg-blur-radius="15.8" d="M0 0.5C6.85 0.533333 13.7 0.565 20.55 0.595C82.2 0.865 143.85 1 205.5 1C267.15 1 328.8 0.865 390.45 0.595C397.3 0.565 404.15 0.533333 411 0.5C404.15 0.466667 397.3 0.435 390.45 0.405C328.8 0.135 267.15 0 205.5 0C143.85 0 82.2 0.135 20.55 0.405C13.7 0.435 6.85 0.466667 0 0.5Z" fill="url(#paint0_linear_149_734)"/>
+<defs>
+<linearGradient id="paint0_linear_149_734" x1="0" y1="1" x2="411" y2="1" gradientUnits="userSpaceOnUse">
+<stop stop-color="#A3A3A3" stop-opacity="0.05"/>
+<stop offset="0.139423" stop-color="#B7B7B7" stop-opacity="0.01"/>
+<stop offset="0.259615" stop-color="#C8C8C8" stop-opacity="0"/>
+<stop offset="0.475962" stop-color="#686868"/>
+<stop offset="1" stop-color="#3D3D3D"/>
+</linearGradient>
+</defs>
+</svg>
