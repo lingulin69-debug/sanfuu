@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import Lottie from "lottie-react";
 import "../App.css";
 import "../animations.css";
 import backAsset from "../svg/wbe-BACK.svg";
@@ -19,6 +20,8 @@ import coverPortraitAsset from "../imgur/cover-portrait.webp";
 import commissionAsset from "../svg/web-COMMISSION01.svg";
 import commissionSketchAsset from "../svg/web-COMMISSION02.svg";
 import emailAsset from "../svg/web-email.svg";
+import emailUnreadAsset from "../imgur/email-01.png";
+import emailExpandedAsset from "../imgur/email-02.png";
 import homeAsset from "../svg/home.svg";
 import itemListAsset from "../svg/web-ITEMLIST.svg";
 import dataBadgeAsset from "../svg/wbe-data01.svg";
@@ -27,6 +30,8 @@ import starLargeAsset from "../svg/wbe-star01.svg";
 import glowAsset from "../svg/web-glow01.svg";
 import starSmallAsset from "../svg/wbe-star02.svg";
 import wifiAsset from "../svg/web-wifi.svg";
+import talkBgAnimation from "../jitter/talk-bg.json";
+import talkPintAnimation from "../jitter/talk-pint.json";
 
 type Screen = "home" | "projects" | "process" | "qa" | "commission";
 type AlbumKey = "portrait" | "bustup" | "fullbody" | "couple" | "dream" | "chibi";
@@ -245,14 +250,70 @@ const summaryRows = ["委託項目", "聯絡方式", "需求描述", "參考圖"
 
 const submitSteps = ["收到您的申請後，我會盡快與您聯繫", "討論需求細節與報價", "確認後安排排程與付款流程", "依流程進行創作與交付"];
 
-function StatusBar({ onBack }: { onBack: () => void }) {
+function EmailModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const dotsLottieRef = useRef<any>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setIsExpanded(false);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (isExpanded && dotsLottieRef.current) {
+      // 展開時無限循環播放白點動畫
+      dotsLottieRef.current.setLoop(true);
+      dotsLottieRef.current.play();
+    }
+  }, [isExpanded]);
+
+  const handleHeaderClick = () => {
+    setIsExpanded(!isExpanded);
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="email-modal-overlay" onClick={onClose}>
+      <div className="email-modal-container" onClick={(e) => e.stopPropagation()}>
+        {/* 信件標題（可點擊展開） */}
+        <div className="email-modal-header" onClick={handleHeaderClick}>
+          <img src={isExpanded ? emailExpandedAsset : emailUnreadAsset} alt="Email" />
+        </div>
+
+        {/* 信件內容（展開時顯示） */}
+        <div className={`email-modal-body ${isExpanded ? 'expanded' : ''}`}>
+          <div className="email-modal-content">
+            {/* 黑色對話框背景動畫（第一段） */}
+            <div className="email-lottie-bg">
+              <Lottie animationData={talkBgAnimation} loop={false} />
+            </div>
+
+            {/* 白色點點動畫（第二段，無限循環） */}
+            <div className="email-lottie-dots">
+              <Lottie animationData={talkPintAnimation} loop={true} lottieRef={dotsLottieRef} />
+            </div>
+          </div>
+        </div>
+
+        {/* 關閉按鈕 */}
+        <button className="email-close-button" onClick={onClose}>
+          ×
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function StatusBar({ onBack, onEmailClick }: { onBack: () => void; onEmailClick: () => void }) {
   return (
     <>
       <button className="status-back-button" type="button" onClick={onBack}>
         <img src={backAsset} alt="BACK" />
       </button>
       <div className="status-icons">
-        <img className="status-email" src={emailAsset} alt="" />
+        <img className="status-email" src={emailAsset} alt="Email" onClick={onEmailClick} />
         <img src={batteryAsset} alt="" />
         <img src={wifiAsset} alt="" />
         <img className="item-list" src={itemListAsset} alt="ITEM LIST" />
@@ -333,12 +394,14 @@ function CdGyroDisplay({ className, albumKey = "portrait" }: { className: string
 
 function BrandTitle({ variant = "" }: { variant?: string }) {
   const [sparkles, setSparkles] = useState<Array<{ id: number; x: number; y: number; size: number }>>([]);
+  const [starHidden, setStarHidden] = useState(false);
   const timerRef = useRef<NodeJS.Timeout>();
+  const reappearTimerRef = useRef<NodeJS.Timeout>();
 
   useEffect(() => {
     let count = 0;
     const MAX_SPARKLES = 8;
-    const INTERVAL = 3750; // 30秒/8次
+    const INTERVAL = 3750;
 
     const addSparkle = () => {
       if (count >= MAX_SPARKLES) {
@@ -367,13 +430,31 @@ function BrandTitle({ variant = "" }: { variant?: string }) {
     };
 
     timerRef.current = setInterval(addSparkle, INTERVAL);
-    return () => clearInterval(timerRef.current);
+    return () => {
+      clearInterval(timerRef.current);
+      if (reappearTimerRef.current) clearTimeout(reappearTimerRef.current);
+    };
   }, []);
+
+  const handleStarClick = () => {
+    setStarHidden(true);
+
+    // 3 秒後重新出現
+    reappearTimerRef.current = setTimeout(() => {
+      setStarHidden(false);
+    }, 3000);
+  };
 
   return (
     <>
       <h1 className={`brand-title ${variant} animate-fade-in-scale gpu-accelerate`}>三伏鳴</h1>
-      <img className="star star-title animate-pulse gpu-accelerate" src={starLargeAsset} alt="" />
+      <img
+        className={`star star-title animate-pulse gpu-accelerate ${starHidden ? 'fade-out' : 'reappear'}`}
+        src={starLargeAsset}
+        alt=""
+        onClick={handleStarClick}
+        style={{ display: starHidden ? 'none' : 'block' }}
+      />
       {sparkles.map((s) => (
         <img
           key={s.id}
@@ -860,9 +941,9 @@ function BackgroundGlows() {
           id: Date.now() + Math.random(),
           x: -150 + Math.random() * 430 - maxSize * 0.12,
           y: 430 + Math.random() * 190 - maxSize * 0.08,
-          tx: 520 + Math.random() * 430,
-          ty: -420 - Math.random() * 250,
-          duration: 8.6 + Math.random() * 4.2,
+          tx: 1200 + Math.random() * 680,  // 延伸到右上角
+          ty: -620 - Math.random() * 350,   // 延伸到右上角
+          duration: 14 + Math.random() * 6,  // 延長持續時間
           delay: Math.random() * 1.2,
           minSize: BG_GLOW_MIN_SIZE,
           maxSize,
@@ -932,6 +1013,7 @@ function BackgroundGlows() {
 export default function Home() {
   const [screen, setScreen] = useState<Screen>(() => screenFromHash());
   const [stageScale, setStageScale] = useState<number>(() => getStageScale());
+  const [emailModalOpen, setEmailModalOpen] = useState(false);
 
   useEffect(() => {
     const updateScale = () => setStageScale(getStageScale());
@@ -956,7 +1038,7 @@ export default function Home() {
         <section className={`figma-stage ${screen}-stage`}>
           <BackgroundGlows />
           <img className="base-window" src={homeAsset} alt="" />
-          <StatusBar onBack={() => navigate("home")} />
+          <StatusBar onBack={() => navigate("home")} onEmailClick={() => setEmailModalOpen(true)} />
           <CurrentScreen screen={screen} />
           {screen !== "commission" ? <SideNav active={screen} onNavigate={navigate} /> : null}
           {screen !== "commission" ? (
@@ -966,6 +1048,9 @@ export default function Home() {
           ) : null}
         </section>
       </div>
+
+      {/* 信件彈窗 */}
+      <EmailModal isOpen={emailModalOpen} onClose={() => setEmailModalOpen(false)} />
     </main>
   );
 }
