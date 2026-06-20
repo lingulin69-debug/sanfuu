@@ -37,6 +37,7 @@ import titleStarAnimation from "../jitter/star.json";
 import homeAsset from "../svg/home.svg";
 import itemListAsset from "../svg/web-ITEMLIST.svg";
 import dataBadgeAsset from "../svg/wbe-data01.svg";
+import front05Asset from "../svg/wbe-front05.svg";
 import signatureAsset from "../svg/wbe-name01.svg";
 import front03Asset from "../svg/wbe-front03.svg";
 import starLargeAsset from "../svg/wbe-star01.svg";
@@ -323,7 +324,13 @@ function useSoundEffects(enabled: boolean): SoundPlayers {
   };
 }
 
-const tags = ["#頭像", "#半身", "#全身", "#Q版", "#雙人", "#夢向", "#百合", "#立繪", "#期間限定"];
+const tags = ["#頭像", "#半身", "#全身", "#Q版", "#雙人", "#夢向", "#盲盒", "#立繪", "#期間限定"];
+
+const recentActivities = [
+  { date: "06.20", title: "委託單開放填寫", meta: "FORM READY" },
+  { date: "06.20", title: "近期排程整理中", meta: "SCHEDULE" },
+  { date: "06.19", title: "新增期間限定項目", meta: "ITEM UPDATE" },
+];
 
 const projectCards = [
   {
@@ -453,6 +460,12 @@ type CommissionFieldName = keyof CommissionFormState | "commissionType";
 type CommissionSubmitStatus = "idle" | "missing" | "copied" | "failed";
 
 const COMMISSION_DRAFT_STORAGE_KEY = "sanfumeee-commission-draft-v1";
+const commissionFieldScrollTarget: Record<CommissionFieldName, number> = {
+  nickname: 0,
+  contactId: 0,
+  commissionType: 148,
+  details: 596,
+};
 
 const emptyCommissionForm: CommissionFormState = {
   nickname: "",
@@ -1167,7 +1180,7 @@ function HomeScreen({
         <p className="brand-ghost home-ghost animate-fade-in-up delay-400">SANFUMEEE</p>
 
         <section className="tags-panel animate-fade-in-up delay-500" aria-label="作品標籤">
-          <h2>作品標籤 <span>TAGS</span></h2>
+          <h2>作品標籤</h2>
           <div className="tag-grid">
             {tags.map((tag, i) => (
               <span
@@ -1185,7 +1198,15 @@ function HomeScreen({
         <section className="recent-panel animate-fade-in-up delay-700" aria-label="最近活動">
           <h2>最近活動</h2>
           <img className="recent-badge" src={dataBadgeAsset} alt="期間限定" />
-          <div className="recent-box" />
+          <div className="recent-box">
+            {recentActivities.map((activity) => (
+              <article className="recent-item" key={`${activity.date}-${activity.title}`}>
+                <time>{activity.date}</time>
+                <span>{activity.title}</span>
+                <small>{activity.meta}</small>
+              </article>
+            ))}
+          </div>
         </section>
       </section>
 
@@ -1674,6 +1695,7 @@ function CommissionScreen() {
   const [selectedCommissionType, setSelectedCommissionType] = useState<string | null>(() => loadCommissionDraft()?.selectedCommissionType ?? null);
   const [missingFields, setMissingFields] = useState<CommissionFieldName[]>([]);
   const [submitStatus, setSubmitStatus] = useState<CommissionSubmitStatus>("idle");
+  const commissionCenterRef = useRef<HTMLElement>(null);
   const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -1723,6 +1745,10 @@ function CommissionScreen() {
 
     if (nextMissingFields.length > 0 || !selectedCommissionType) {
       setSubmitStatus("missing");
+      commissionCenterRef.current?.scrollTo({
+        top: commissionFieldScrollTarget[nextMissingFields[0] ?? "nickname"],
+        behavior: "smooth",
+      });
       return;
     }
 
@@ -1735,6 +1761,7 @@ function CommissionScreen() {
   };
 
   const hasMissingField = (field: CommissionFieldName) => missingFields.includes(field);
+  const stepHasMissingField = (...fields: CommissionFieldName[]) => fields.some((field) => hasMissingField(field));
   const summaryItems = [
     { label: "委託項目", value: selectedCommissionType ?? "未填寫" },
     { label: "聯絡方式", value: commissionForm.contactId.trim() ? `Discord / ${formatSummaryValue(commissionForm.contactId, 12)}` : "未填寫" },
@@ -1756,7 +1783,9 @@ function CommissionScreen() {
       <div className="glow commission-glow-top" />
       <div className="glow glow-right" />
       <section className="commission-left" aria-label="委託單主視覺">
-        <h1 className="commission-title">委託單</h1>
+        <h1 className="commission-title">
+          <img src={front05Asset} alt="委託單" />
+        </h1>
         <img className="commission-script" src={commissionAsset} alt="Commission" />
         <div className="commission-art-stage">
           <img className="commission-art-image" src="/assets/figma/figma-raw-1.png" alt="委託單示意插圖" />
@@ -1775,10 +1804,11 @@ function CommissionScreen() {
 
       <section
         className={`commission-center${isCenterScrolling ? " is-scrolling" : ""}`}
+        ref={commissionCenterRef}
         aria-label="委託單內容框架"
         onScroll={handleCenterScroll}
       >
-        <article className="commission-step commission-step-01">
+        <article className={`commission-step commission-step-01${stepHasMissingField("nickname", "contactId") ? " has-missing-field" : ""}`}>
           <div className="commission-step-index">01</div>
           <div className="commission-step-label">
             <strong>基本資訊</strong>
@@ -1795,6 +1825,7 @@ function CommissionScreen() {
                 aria-invalid={hasMissingField("nickname")}
                 onChange={(e) => handleCommissionFieldChange("nickname", e.target.value)}
               />
+              {hasMissingField("nickname") ? <em className="commission-field-error">請填寫暱稱</em> : null}
             </label>
             <label>
               <span className="commission-contact-method-label">聯絡方式 / CONTACT METHOD</span>
@@ -1809,11 +1840,12 @@ function CommissionScreen() {
                   onChange={(e) => handleCommissionFieldChange("contactId", e.target.value)}
                 />
               </div>
+              {hasMissingField("contactId") ? <em className="commission-field-error">請填寫 Discord ID</em> : null}
             </label>
           </div>
         </article>
 
-        <article className="commission-step commission-step-02">
+        <article className={`commission-step commission-step-02${hasMissingField("commissionType") ? " has-missing-field" : ""}`}>
           <div className="commission-step-index">02</div>
           <div className="commission-step-label">
             <strong>委託項目</strong>
@@ -1840,10 +1872,10 @@ function CommissionScreen() {
               </label>
             ))}
           </div>
-          <p className="commission-step-hint">＊點選上方選擇委託項目</p>
+          <p className="commission-step-hint">{hasMissingField("commissionType") ? "＊必填：請先選擇一個委託項目" : "＊點選上方選擇委託項目"}</p>
         </article>
 
-        <article className="commission-step commission-step-03">
+        <article className={`commission-step commission-step-03${hasMissingField("details") ? " has-missing-field" : ""}`}>
           <div className="commission-step-index">03</div>
           <div className="commission-step-label">
             <strong>需求描述</strong>
@@ -1851,7 +1883,11 @@ function CommissionScreen() {
           </div>
           <div className="commission-fields commission-fields-bottom">
             <label>
-              <span className="commission-details-label">請詳細描述您的需求（角色設定、構圖、動作、表情、氛圍、用途、參考作品...等）</span>
+              <span className="commission-details-label">
+                請詳細描述您的需求
+                <br />
+                <span className="commission-details-subtext">（角色設定、構圖、動作、表情、氛圍、用途、參考作品...等）</span>
+              </span>
               <textarea
                 placeholder="越詳細越能幫助我理解您的需求！"
                 rows={5}
@@ -1863,6 +1899,7 @@ function CommissionScreen() {
               />
             </label>
             <span className="commission-counter">{commissionForm.details.length}/500</span>
+            {hasMissingField("details") ? <em className="commission-field-error commission-details-error">請補上需求描述</em> : null}
           </div>
         </article>
 
@@ -1879,6 +1916,7 @@ function CommissionScreen() {
           </div>
           <p className="commission-reference-hint">＊提供參考圖能幫助我更準確理解您的需求！</p>
         </article>
+        <div className="commission-scroll-space" aria-hidden="true" />
       </section>
 
       <aside className="commission-summary" aria-label="申請摘要">
@@ -1905,7 +1943,7 @@ function CommissionScreen() {
           ))}
         </ol>
         <button className="commission-submit" type="button" onClick={handleSubmitCommission}>提交委託</button>
-        <p className="commission-summary-foot" role="status" aria-live="polite">{submitStatusText}</p>
+        <p className={`commission-summary-foot commission-summary-foot-${submitStatus}`} role="status" aria-live="polite">{submitStatusText}</p>
       </aside>
     </>
   );

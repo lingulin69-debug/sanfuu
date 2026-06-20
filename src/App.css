@@ -1153,7 +1153,7 @@
 .home-signature {
   position: absolute;
   left: 420px;
-  top: 255px;
+  top: 208px;
   z-index: 8;
   width: 151px;
   opacity: 0.74;
@@ -1167,7 +1167,7 @@
 .tags-panel {
   position: absolute;
   left: 78px;
-  top: 278px;
+  top: 238px;
   z-index: 8;
   width: 386px;
 }
@@ -1183,6 +1183,22 @@
   font-size: 23px;
   font-weight: 900;
   letter-spacing: 4px;
+}
+
+.recent-panel h2 {
+  position: absolute;
+  top: -124px;
+}
+
+.recent-panel h2::after {
+  flex: none;
+  width: 411px;
+  height: 1px;
+  background: url("./svg/wbe-line04.svg") center / 100% 100% no-repeat;
+}
+
+.tags-panel h2::after {
+  content: none;
 }
 
 .tags-panel h2::before,
@@ -1208,10 +1224,17 @@
 }
 
 .tag-grid {
+  position: absolute;
+  top: 48px;
   display: flex;
   flex-wrap: wrap;
   gap: 9px 11px;
   width: 390px;
+}
+
+.tags-panel > .tag-grid > span:nth-child(9) {
+  position: absolute;
+  left: 390px;
 }
 
 .tag-grid span {
@@ -1250,25 +1273,74 @@
 .recent-panel {
   position: absolute;
   left: 78px;
-  top: 466px;
+  top: 500px;
   z-index: 8;
   width: 386px;
 }
 
 .recent-badge {
+  position: absolute;
+  left: -52px;
+  top: 30px;
   display: block;
   width: 160px;
   height: auto;
-  margin: 35px 0 -18px -27px;
+  margin: 0;
   transform: rotate(-8deg);
 }
 
 .recent-box {
+  position: absolute;
+  top: 60px;
   width: 365px;
   height: 110px;
+  padding: 12px 14px 10px 76px;
   border: 1px solid #8e8e8e;
   border-radius: 12px;
-  background: rgba(231, 231, 231, 0.28);
+  background:
+    linear-gradient(90deg, rgba(230, 230, 230, 0.18), rgba(244, 244, 244, 0.72)),
+    rgba(231, 231, 231, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.54),
+    1px 1px 0 rgba(106, 106, 106, 0.16);
+}
+
+.recent-item {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 86px;
+  align-items: center;
+  gap: 8px;
+  min-height: 27px;
+  color: #3f3f3f;
+  font-size: 12.5px;
+  line-height: 1;
+}
+
+.recent-item + .recent-item {
+  border-top: 1px dashed rgba(70, 70, 70, 0.24);
+}
+
+.recent-item time {
+  color: #111;
+  font-family: var(--font-en);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.recent-item span {
+  overflow: hidden;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-item small {
+  justify-self: end;
+  color: #7f7f7f;
+  font-family: var(--font-en);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
 }
 
 .home-art {
@@ -1279,7 +1351,7 @@
 }
 
 .home-cd-display {
-  left: 649px;
+  left: 620px;
   top: 162px;
   width: 655px;
   height: 426px;
@@ -1306,6 +1378,7 @@
 }
 
 .home-cd-display .cdg-tilt-shell {
+  left: 20px;
   overflow: visible;
 }
 
@@ -1382,6 +1455,9 @@
 }
 
 .carousel-arrow-prev {
+  position: absolute;
+  left: -224px;
+  top: -240px;
   transform: rotate(45deg);
 }
 
@@ -1391,6 +1467,9 @@
 }
 
 .carousel-arrow-next {
+  position: absolute;
+  left: 512px;
+  top: -240px;
   transform: rotate(-135deg);
 }
 
@@ -2879,12 +2958,17 @@
   top: 22px;
   z-index: 3;
   margin: 0;
-  color: #050505;
-  font-family: var(--font-display);
-  font-size: 92px;
-  font-weight: 900;
-  line-height: 0.9;
-  letter-spacing: 0;
+  width: 379px;
+  height: 119px;
+}
+
+.commission-title img {
+  position: absolute;
+  left: -64px;
+  top: -24px;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .commission-title-script {
@@ -2909,7 +2993,7 @@
 .commission-art-stage {
   position: absolute;
   left: 43px;
-  top: 145px;
+  top: 120px;
   z-index: 2;
   width: 363px;
   height: 248px;
@@ -2981,7 +3065,7 @@
 .commission-note-card {
   position: absolute;
   left: 76px;
-  top: 396px;
+  top: 380px;
   z-index: 3;
   box-sizing: border-box;
   width: 292px;
@@ -3031,11 +3115,35 @@
   overflow-x: hidden;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
+  scrollbar-color: rgba(58, 58, 58, 0.56) rgba(255, 255, 255, 0.24);
+}
+
+.commission-center::before,
+.commission-center::after {
+  content: "";
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  display: block;
+  width: 726px;
+  height: 34px;
+  pointer-events: none;
+}
+
+.commission-center::before {
+  top: 0;
+  margin-bottom: -34px;
+  background: linear-gradient(180deg, rgba(232, 232, 232, 0.96), rgba(232, 232, 232, 0));
+}
+
+.commission-center::after {
+  bottom: 0;
+  margin-top: -34px;
+  background: linear-gradient(0deg, rgba(232, 232, 232, 0.98), rgba(232, 232, 232, 0));
 }
 
 .commission-center.is-scrolling {
-  scrollbar-color: rgba(120, 120, 120, 0.42) transparent;
+  scrollbar-color: rgba(17, 17, 17, 0.72) rgba(255, 255, 255, 0.34);
 }
 
 .commission-center::-webkit-scrollbar {
@@ -3043,20 +3151,25 @@
 }
 
 .commission-center::-webkit-scrollbar-track {
-  background: transparent;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
 }
 
 .commission-center::-webkit-scrollbar-thumb {
-  background: transparent;
+  background: rgba(58, 58, 58, 0.56);
   border: 3px solid transparent;
   border-radius: 999px;
   background-clip: content-box;
 }
 
 .commission-center.is-scrolling::-webkit-scrollbar-thumb {
-  background: rgba(120, 120, 120, 0.42);
+  background: rgba(17, 17, 17, 0.72);
   border: 3px solid transparent;
   background-clip: content-box;
+}
+
+.commission-center::selection {
+  background: transparent;
 }
 
 .commission-step {
@@ -3069,10 +3182,18 @@
   box-shadow: 2px 2px 0 rgba(88, 88, 88, 0.34);
 }
 
+.commission-step.has-missing-field {
+  border-color: rgba(217, 67, 67, 0.78);
+  background: linear-gradient(110deg, rgba(220, 210, 210, 0.94), rgba(244, 238, 238, 0.9) 72%, rgba(255, 226, 219, 0.58));
+  box-shadow:
+    2px 2px 0 rgba(88, 88, 88, 0.28),
+    0 0 0 4px rgba(217, 67, 67, 0.12);
+}
+
 .commission-step-01 { top: 0; height: 139px; }
 .commission-step-02 { top: 148px; height: 436px; }
-.commission-step-03 { top: 596px; height: 196px; }
-.commission-step-04 { top: 802px; height: 200px; }
+.commission-step-03 { top: 596px; height: 240px; }
+.commission-step-04 { top: 852px; height: 200px; }
 
 .commission-step-index {
   position: absolute;
@@ -3188,6 +3309,25 @@
 .commission-fields textarea:focus {
   color: rgba(5, 6, 15, 0.92);
   caret-color: rgba(5, 6, 15, 1);
+}
+
+.commission-fields input[aria-invalid="true"],
+.commission-fields textarea[aria-invalid="true"] {
+  border-color: rgba(217, 67, 67, 0.86);
+  background-color: rgba(255, 246, 245, 0.96);
+  box-shadow:
+    0 0 0 3px rgba(217, 67, 67, 0.13),
+    0 8px 18px rgba(125, 18, 18, 0.08);
+}
+
+.commission-field-error {
+  display: block;
+  margin-top: 6px;
+  color: #b73535;
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .commission-contact-row {
@@ -3325,6 +3465,13 @@
   color: #b2fd82;
 }
 
+.commission-card-input[aria-invalid="true"] + .commission-card-tile {
+  border-color: rgba(217, 67, 67, 0.86);
+  box-shadow:
+    0 0 0 3px rgba(217, 67, 67, 0.13),
+    0 7px 14px rgba(0, 0, 0, 0.1);
+}
+
 .commission-step-hint {
   position: absolute;
   left: 153px;
@@ -3332,6 +3479,11 @@
   margin: 0;
   color: #6f6f6f;
   font-size: 15px;
+}
+
+.commission-step.has-missing-field .commission-step-hint {
+  color: #b73535;
+  font-weight: 800;
 }
 
 .commission-fields-bottom {
@@ -3347,8 +3499,17 @@
   font-weight: 600;
 }
 
-.commission-details-label {
-  font-size: 14px;
+.commission-step-03 .commission-fields-bottom label .commission-details-label {
+  position: absolute;
+  top: -12px;
+  font-size: 20px;
+  color: #212121;
+  font-weight: 400;
+}
+
+.commission-step-03 .commission-fields-bottom label .commission-details-subtext {
+  color: #363636;
+  font-size: 16px;
 }
 
 .commission-nickname-label {
@@ -3367,6 +3528,11 @@
   resize: none;
 }
 
+.commission-step-03 .commission-fields-bottom textarea {
+  position: absolute;
+  top: 50px;
+}
+
 .commission-fields input::placeholder,
 .commission-fields textarea::placeholder {
   color: #a4a4a4;
@@ -3378,6 +3544,18 @@
   bottom: 12px;
   color: #6f6f6f;
   font-size: 14px;
+}
+
+.commission-step-03 .commission-counter {
+  top: 132px;
+  bottom: auto;
+}
+
+.commission-details-error {
+  position: absolute;
+  left: 0;
+  bottom: -23px;
+  margin: 0;
 }
 
 .commission-step-spark {
@@ -3427,6 +3605,15 @@
   margin: 0;
   color: #6f6f6f;
   font-size: 12px;
+}
+
+.commission-scroll-space {
+  position: absolute;
+  left: 0;
+  top: 1014px;
+  width: 1px;
+  height: 44px;
+  pointer-events: none;
 }
 
 .commission-summary {
@@ -3551,6 +3738,29 @@
   font-size: 12.5px;
   line-height: 1.4;
   text-align: center;
+}
+
+.commission-summary-foot-missing {
+  padding: 8px 10px;
+  border: 1px solid rgba(217, 67, 67, 0.58);
+  border-radius: 10px;
+  background: rgba(255, 246, 245, 0.86);
+  color: #ad3333;
+  font-weight: 800;
+}
+
+.commission-summary-foot-copied {
+  padding: 8px 10px;
+  border: 1px solid rgba(91, 161, 49, 0.5);
+  border-radius: 10px;
+  background: rgba(235, 255, 222, 0.74);
+  color: #46762a;
+  font-weight: 800;
+}
+
+.commission-summary-foot-failed {
+  color: #ad3333;
+  font-weight: 800;
 }
 
 /* ========================================
