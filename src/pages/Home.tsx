@@ -94,7 +94,7 @@ function glowsOverlapOnPath(a: BackgroundGlowParticle, b: BackgroundGlowParticle
 
 function getStageScale(): number {
   if (typeof window === "undefined") return 1;
-  return Math.min(window.innerWidth / STAGE_WIDTH, window.innerHeight / STAGE_HEIGHT) * 0.8;
+  return Math.min(window.innerWidth / STAGE_WIDTH, window.innerHeight / STAGE_HEIGHT) * 0.88;
 }
 
 function screenFromHash(): Screen {
