@@ -1,9 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import Lottie from "lottie-react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import "../App.css";
 import "../animations.css";
 import backAsset from "../svg/wbe-BACK.svg";
-import batteryAsset from "../svg/web-battery.svg";
 import card01Asset from "../svg/web-card01.svg";
 import card02Asset from "../svg/web-card02.svg";
 import card03Asset from "../svg/web-card03.svg";
@@ -17,31 +15,53 @@ import cdCaseOutsideLinAsset from "../svg/cd/cd-case-outsidelin.svg";
 import cdDiscBaseAsset from "../svg/cd/cd-disc-base.svg";
 import cdDiscLaserAsset from "../svg/cd/cd-disc-laser.svg";
 import coverPortraitAsset from "../imgur/cover-portrait.webp";
+import coverBustupAsset from "../imgur/02-01.png";
+import coverFullbodyAsset from "../imgur/03.png";
+import coverCoupleAsset from "../imgur/04.png";
+import coverDreamAsset from "../imgur/05-01.png";
+import coverChibiAsset from "../imgur/01-2.png";
 import commissionAsset from "../svg/web-COMMISSION01.svg";
 import commissionSketchAsset from "../svg/web-COMMISSION02.svg";
 import emailAsset from "../svg/web-email.svg";
-import emailUnreadAsset from "../imgur/email-01.png";
-import emailExpandedAsset from "../imgur/email-02.png";
+import redDotAnimation from "../jitter/act-red.json";
+import batteryAnimation from "../jitter/bertty.json";
+import commissionDotLottieUrl from "../jitter/commisssion.lottie?url";
+import Lottie from "lottie-react";
+import mailBgAsset from "../svg/web-mail-bg.svg";
+import mailPanelAsset from "../svg/web-mail-bg02.svg";
+import mailCloseAsset from "../svg/web-mail-close.svg";
+import mailIconAsset from "../svg/web-mail-icon.svg";
+import mailOpenAsset from "../svg/web-mail-open.svg";
+import mailTalkPintAnimation from "../jitter/talk-pint.json";
+import titleStarAnimation from "../jitter/star.json";
 import homeAsset from "../svg/home.svg";
 import itemListAsset from "../svg/web-ITEMLIST.svg";
 import dataBadgeAsset from "../svg/wbe-data01.svg";
 import signatureAsset from "../svg/wbe-name01.svg";
+import front03Asset from "../svg/wbe-front03.svg";
 import starLargeAsset from "../svg/wbe-star01.svg";
 import glowAsset from "../svg/web-glow01.svg";
 import starSmallAsset from "../svg/wbe-star02.svg";
-import wifiAsset from "../svg/web-wifi.svg";
-import talkBgAnimation from "../jitter/talk-bg.json";
-import talkPintAnimation from "../jitter/talk-pint.json";
+import wifiAnimation from "../jitter/wifi.json";
+import albumClickSoundAsset from "../sound/m06.MP3";
+import navClickSoundAsset from "../sound/m03.MP3";
+import navHoverSoundAsset from "../sound/m08.MP3";
+import panelClickSoundAsset from "../sound/m10.MP3";
+import menuClickSoundAsset from "../sound/m02.MP3";
+import systemClickSoundAsset from "../sound/SeBatteryRateIn.wav";
+import backgroundMusicAsset from "../sound/m01.MP3";
 
 type Screen = "home" | "projects" | "process" | "qa" | "commission";
 type AlbumKey = "portrait" | "bustup" | "fullbody" | "couple" | "dream" | "chibi";
+type UtilityModalKind = "about" | "contact" | "settings";
+type LanguageOption = "zh-TW" | "en" | "ja";
 
 const STAGE_WIDTH = 1680;
 const STAGE_HEIGHT = 720;
 const BG_GLOW_MAX_VISIBLE = 6;
-const BG_GLOW_MIN_SIZE = 90;
-const BG_GLOW_MAX_SIZE = 580;
+const BG_GLOW_MIN_SIZE = 280;
 const BG_GLOW_PATH_SAMPLES = [0, 0.28, 0.56, 0.74, 1];
+const homeAlbumKeys: AlbumKey[] = ["portrait", "bustup", "fullbody", "couple", "dream", "chibi"];
 
 type BackgroundGlowParticle = {
   id: number;
@@ -63,7 +83,7 @@ function getGlowCenterAtProgress(particle: BackgroundGlowParticle, progress: num
 }
 
 function glowsOverlapOnPath(a: BackgroundGlowParticle, b: BackgroundGlowParticle) {
-  const safeDistance = (a.maxSize + b.maxSize) * 0.52;
+  const safeDistance = (a.maxSize + b.maxSize) * 0.25;
 
   return BG_GLOW_PATH_SAMPLES.some((progress) => {
     const pointA = getGlowCenterAtProgress(a, progress);
@@ -74,7 +94,7 @@ function glowsOverlapOnPath(a: BackgroundGlowParticle, b: BackgroundGlowParticle
 
 function getStageScale(): number {
   if (typeof window === "undefined") return 1;
-  return Math.min(window.innerWidth / STAGE_WIDTH, window.innerHeight / STAGE_HEIGHT);
+  return Math.min(window.innerWidth / STAGE_WIDTH, window.innerHeight / STAGE_HEIGHT) * 0.8;
 }
 
 function screenFromHash(): Screen {
@@ -89,6 +109,69 @@ const navItems: Array<{ label: string; screen: Screen }> = [
   { label: "委託流程", screen: "process" },
   { label: "Q&A", screen: "qa" },
 ];
+
+const statusMenuItems: Array<{ label: string; modal: UtilityModalKind }> = [
+  { label: "個人介紹", modal: "about" },
+  { label: "聯絡方式", modal: "contact" },
+  { label: "設定", modal: "settings" },
+];
+
+const languageOptions: Array<{ label: string; value: LanguageOption }> = [
+  { label: "繁中", value: "zh-TW" },
+  { label: "EN", value: "en" },
+  { label: "JP", value: "ja" },
+];
+
+const albumCovers: Record<AlbumKey, string> = {
+  portrait: coverPortraitAsset,
+  bustup: coverBustupAsset,
+  fullbody: coverFullbodyAsset,
+  couple: coverCoupleAsset,
+  dream: coverDreamAsset,
+  chibi: coverChibiAsset,
+};
+
+type ProjectDetail = {
+  albumKey: AlbumKey;
+  gallery: AlbumKey[];
+  commissionId: AlbumKey;
+};
+
+const projectDetails: ProjectDetail[] = [
+  { albumKey: "portrait", gallery: ["portrait", "bustup", "dream", "chibi"], commissionId: "portrait" },
+  { albumKey: "bustup", gallery: ["bustup", "portrait", "couple", "dream"], commissionId: "bustup" },
+  { albumKey: "fullbody", gallery: ["fullbody", "portrait", "bustup", "couple"], commissionId: "fullbody" },
+  { albumKey: "couple", gallery: ["couple", "fullbody", "dream", "portrait"], commissionId: "couple" },
+  { albumKey: "chibi", gallery: ["chibi", "portrait", "bustup", "dream"], commissionId: "chibi" },
+  { albumKey: "dream", gallery: ["dream", "couple", "portrait", "chibi"], commissionId: "dream" },
+];
+
+const albumCoverPreloadCache = new Map<string, Promise<void>>();
+
+function preloadAlbumCover(src: string) {
+  if (typeof window === "undefined") return Promise.resolve();
+
+  const cached = albumCoverPreloadCache.get(src);
+  if (cached) return cached;
+
+  const image = new Image();
+  image.decoding = "async";
+  image.src = src;
+
+  const preload = image.decode
+    ? image.decode().catch(() => undefined)
+    : new Promise<void>((resolve) => {
+        image.onload = () => resolve();
+        image.onerror = () => resolve();
+      });
+
+  albumCoverPreloadCache.set(src, preload);
+  return preload;
+}
+
+function preloadAlbumCovers() {
+  return Promise.all(Object.values(albumCovers).map((src) => preloadAlbumCover(src))).then(() => undefined);
+}
 
 const albums: Record<AlbumKey, { label: string; title: string; themeColor: string; cover: string; tags: string[] }> = {
   portrait: {
@@ -157,6 +240,89 @@ function useCdTilt() {
   };
 }
 
+type SoundKey = "albumClick" | "navHover" | "navClick" | "panelClick" | "menuClick" | "systemClick";
+type SoundMap = Record<SoundKey, string>;
+type SoundPlayers = Record<SoundKey, () => void>;
+type SoundEntry = {
+  audio: HTMLAudioElement;
+  gain?: GainNode;
+};
+
+const soundAssets: SoundMap = {
+  albumClick: albumClickSoundAsset,
+  navHover: navHoverSoundAsset,
+  navClick: navClickSoundAsset,
+  panelClick: panelClickSoundAsset,
+  menuClick: menuClickSoundAsset,
+  systemClick: systemClickSoundAsset,
+};
+
+const soundVolumes: Record<SoundKey, number> = {
+  albumClick: 1.8,
+  navHover: 1.8,
+  navClick: 1.8,
+  panelClick: 1.8,
+  menuClick: 0.6,
+  systemClick: 0.6,
+};
+
+function useSoundEffects(enabled: boolean): SoundPlayers {
+  const audioRefs = useRef<Partial<Record<SoundKey, SoundEntry>>>({});
+  const audioContextRef = useRef<AudioContext | null>(null);
+
+  useEffect(() => {
+    const entries = Object.entries(soundAssets) as Array<[SoundKey, string]>;
+    audioRefs.current = entries.reduce<Partial<Record<SoundKey, SoundEntry>>>((acc, [key, src]) => {
+      const audio = new Audio(src);
+      audio.preload = "auto";
+      audio.volume = Math.min(soundVolumes[key], 1);
+      acc[key] = { audio };
+      return acc;
+    }, {});
+
+    return () => {
+      void audioContextRef.current?.close();
+      audioContextRef.current = null;
+    };
+  }, []);
+
+  const playSound = useCallback((key: SoundKey) => {
+    if (!enabled) return;
+
+    const entry = audioRefs.current[key];
+    if (!entry) return;
+
+    const { audio } = entry;
+
+    if (soundVolumes[key] > 1 && !entry.gain) {
+      audioContextRef.current ??= new AudioContext();
+      const source = audioContextRef.current.createMediaElementSource(audio);
+      const gain = audioContextRef.current.createGain();
+      gain.gain.value = soundVolumes[key];
+      source.connect(gain).connect(audioContextRef.current.destination);
+      entry.gain = gain;
+    }
+
+    if (audioContextRef.current?.state === "suspended") {
+      void audioContextRef.current.resume();
+    }
+
+    audio.currentTime = 0;
+    void audio.play().catch(() => {
+      // Browser autoplay policy can block sound before the first user gesture.
+    });
+  }, [enabled]);
+
+  return {
+    albumClick: useCallback(() => playSound("albumClick"), [playSound]),
+    navHover: useCallback(() => playSound("navHover"), [playSound]),
+    navClick: useCallback(() => playSound("navClick"), [playSound]),
+    panelClick: useCallback(() => playSound("panelClick"), [playSound]),
+    menuClick: useCallback(() => playSound("menuClick"), [playSound]),
+    systemClick: useCallback(() => playSound("systemClick"), [playSound]),
+  };
+}
+
 const tags = ["#頭像", "#半身", "#全身", "#Q版", "#雙人", "#夢向", "#百合", "#立繪", "#期間限定"];
 
 const projectCards = [
@@ -177,9 +343,31 @@ const projectCards = [
   {
     eyebrow: "CHARACTER SHEET",
     title: "全身立繪",
+    body: ["單人角色", "全身站姿", "透明背景", "基礎角色設定"],
+    foot: ["不包含:", "複雜場景", "多角色互動", "大型道具"],
+    tags: ["#立繪", "#設定", "#差分"],
+  },
+  {
+    eyebrow: "ILLUSTRATION",
+    title: "全身插畫",
     body: ["單人角色", "完整構圖", "基礎場景"],
     foot: ["可加購:", "人物"],
-    tags: ["#單人", "#差分"],
+    tags: ["#多人", "#動態"],
+  },
+  {
+    eyebrow: "CHIBI",
+    title: "Q版",
+    body: ["單人Q版角色", "簡易動作", "簡易配件"],
+    foot: ["不包含:", "複雜背景", "多角色", "表情包整套"],
+    tags: ["#單人", "#動態", "#多人", "#表情包"],
+  },
+  {
+    eyebrow: "SURPRISE",
+    title: "驚喜包",
+    body: ["根據當期內容為主"],
+    note: "※ 驚喜包不提供大幅修改。",
+    foot: ["不包含:", "指定構圖", "指定鏡頭", "多次修改", "商業授權"],
+    tags: ["#盲盒", "#期間限定"],
   },
 ];
 
@@ -244,32 +432,165 @@ const notes = [
   "商業用途請務必選擇對應的授權範圍，未經授權請勿商用",
 ];
 
-const commissionCards = [card01Asset, card02Asset, card03Asset, card04Asset, card05Asset, card06Asset];
-
-const summaryRows = ["委託項目", "聯絡方式", "需求描述", "參考圖"];
+const commissionCards = [
+  { id: "portrait", image: card01Asset, label: "頭像" },
+  { id: "bustup", image: card02Asset, label: "半身" },
+  { id: "fullbody", image: card03Asset, label: "全身" },
+  { id: "couple", image: card04Asset, label: "雙人" },
+  { id: "dream", image: card05Asset, label: "夢向" },
+  { id: "chibi", image: card06Asset, label: "Q版" },
+] as const;
 
 const submitSteps = ["收到您的申請後，我會盡快與您聯繫", "討論需求細節與報價", "確認後安排排程與付款流程", "依流程進行創作與交付"];
 
-function EmailModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+type CommissionFormState = {
+  nickname: string;
+  contactId: string;
+  details: string;
+};
+
+type CommissionFieldName = keyof CommissionFormState | "commissionType";
+type CommissionSubmitStatus = "idle" | "missing" | "copied" | "failed";
+
+const COMMISSION_DRAFT_STORAGE_KEY = "sanfumeee-commission-draft-v1";
+
+const emptyCommissionForm: CommissionFormState = {
+  nickname: "",
+  contactId: "",
+  details: "",
+};
+
+function loadCommissionDraft(): { form: CommissionFormState; selectedCommissionType: string | null } | null {
+  if (typeof window === "undefined") return null;
+
+  try {
+    const rawDraft = window.localStorage.getItem(COMMISSION_DRAFT_STORAGE_KEY);
+    if (!rawDraft) return null;
+
+    const draft = JSON.parse(rawDraft) as Partial<CommissionFormState & { selectedCommissionType: string | null }>;
+    const selectedCommissionType =
+      typeof draft.selectedCommissionType === "string" && commissionCards.some((card) => card.label === draft.selectedCommissionType)
+        ? draft.selectedCommissionType
+        : null;
+
+    return {
+      form: {
+        nickname: typeof draft.nickname === "string" ? draft.nickname : "",
+        contactId: typeof draft.contactId === "string" ? draft.contactId : "",
+        details: typeof draft.details === "string" ? draft.details : "",
+      },
+      selectedCommissionType,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function saveSelectedCommissionType(selectedCommissionType: string) {
+  if (typeof window === "undefined") return;
+
+  const currentDraft = loadCommissionDraft();
+
+  try {
+    window.localStorage.setItem(
+      COMMISSION_DRAFT_STORAGE_KEY,
+      JSON.stringify({
+        ...(currentDraft?.form ?? emptyCommissionForm),
+        selectedCommissionType,
+      })
+    );
+  } catch {
+    // Preselection is a shortcut only; the commission form remains usable without it.
+  }
+}
+
+function formatSummaryValue(value: string, maxLength = 18) {
+  const normalized = value.trim();
+  if (!normalized) return "未填寫";
+  return normalized.length > maxLength ? `${normalized.slice(0, maxLength)}...` : normalized;
+}
+
+function getMissingCommissionFields(form: CommissionFormState, selectedCommissionType: string | null): CommissionFieldName[] {
+  const missingFields: CommissionFieldName[] = [];
+  if (!form.nickname.trim()) missingFields.push("nickname");
+  if (!form.contactId.trim()) missingFields.push("contactId");
+  if (!selectedCommissionType) missingFields.push("commissionType");
+  if (!form.details.trim()) missingFields.push("details");
+  return missingFields;
+}
+
+function createCommissionSubmissionText(form: CommissionFormState, selectedCommissionType: string) {
+  return [
+    "【委託申請】",
+    `暱稱：${form.nickname.trim()}`,
+    `聯絡方式：Discord / ${form.contactId.trim()}`,
+    `委託項目：${selectedCommissionType}`,
+    "",
+    "需求描述：",
+    form.details.trim(),
+    "",
+    "參考圖：請於 Discord 對話中補充 JPG/PNG 參考圖。",
+  ].join("\n");
+}
+
+async function copyTextToClipboard(text: string) {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "true");
+  textarea.style.position = "fixed";
+  textarea.style.left = "-9999px";
+  textarea.style.top = "-9999px";
+  document.body.appendChild(textarea);
+  textarea.focus();
+  textarea.select();
+
+  try {
+    if (!document.execCommand("copy")) {
+      throw new Error("Copy command failed");
+    }
+  } finally {
+    document.body.removeChild(textarea);
+  }
+}
+
+const orderButtonParticles = [
+  { x: 14, y: 18, size: 0.18, duration: 2.8, delay: 0.2, alpha: 0.8, originX: 120, originY: 40 },
+  { x: 24, y: 76, size: 0.22, duration: 3.3, delay: 1.1, alpha: 0.65, originX: 140, originY: 20 },
+  { x: 39, y: 14, size: 0.16, duration: 2.9, delay: 0.6, alpha: 0.75, originX: 130, originY: 0 },
+  { x: 62, y: 82, size: 0.24, duration: 3.6, delay: 0.9, alpha: 0.7, originX: 80, originY: 130 },
+  { x: 78, y: 12, size: 0.18, duration: 2.7, delay: 0.4, alpha: 0.72, originX: 50, originY: 0 },
+  { x: 88, y: 68, size: 0.2, duration: 3.1, delay: 1.3, alpha: 0.68, originX: 40, originY: 130 },
+  { x: 112, y: 26, size: 0.17, duration: 2.8, delay: 0.1, alpha: 0.8, originX: -10, originY: 20 },
+  { x: 124, y: 78, size: 0.21, duration: 3.5, delay: 1.7, alpha: 0.62, originX: -20, originY: 120 },
+] as const;
+
+function EmailModal({
+  isOpen,
+  onClose,
+  onToggleSound,
+  hasUnreadEmail,
+  onMarkRead,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  onToggleSound: () => void;
+  hasUnreadEmail: boolean;
+  onMarkRead: () => void;
+}) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const dotsLottieRef = useRef<any>(null);
-
-  useEffect(() => {
-    if (isOpen) {
-      setIsExpanded(false);
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (isExpanded && dotsLottieRef.current) {
-      // 展開時無限循環播放白點動畫
-      dotsLottieRef.current.setLoop(true);
-      dotsLottieRef.current.play();
-    }
-  }, [isExpanded]);
 
   const handleHeaderClick = () => {
-    setIsExpanded(!isExpanded);
+    onToggleSound();
+    const willExpand = !isExpanded;
+    if (willExpand) {
+      onMarkRead();
+    }
+    setIsExpanded(willExpand);
   };
 
   if (!isOpen) return null;
@@ -277,52 +598,313 @@ function EmailModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void 
   return (
     <div className="email-modal-overlay" onClick={onClose}>
       <div className="email-modal-container" onClick={(e) => e.stopPropagation()}>
-        {/* 信件標題（可點擊展開） */}
-        <div className="email-modal-header" onClick={handleHeaderClick}>
-          <img src={isExpanded ? emailExpandedAsset : emailUnreadAsset} alt="Email" />
-        </div>
+        <div className="email-modal-frame">
+          <div className="email-modal-content-shell">
+            <img className="email-modal-frame-bg" src={mailPanelAsset} alt="" aria-hidden="true" />
 
-        {/* 信件內容（展開時顯示） */}
-        <div className={`email-modal-body ${isExpanded ? 'expanded' : ''}`}>
-          <div className="email-modal-content">
-            {/* 黑色對話框背景動畫（第一段） */}
-            <div className="email-lottie-bg">
-              <Lottie animationData={talkBgAnimation} loop={false} />
-            </div>
+            <div className={`email-modal-card ${isExpanded ? "is-expanded" : ""}`}>
+              <div className="email-modal-header-shell">
+                <img className="email-modal-header-bg" src={mailBgAsset} alt="" aria-hidden="true" />
+                <div className="email-modal-header-content">
+                  <img className="email-modal-header-icon" src={mailIconAsset} alt="" aria-hidden="true" />
+                  <span className="email-modal-header-copy">你有一封信未讀！</span>
+                  <button type="button" className="email-modal-toggle" onClick={handleHeaderClick}>
+                    <img
+                      className="email-modal-toggle-icon"
+                      src={isExpanded ? mailCloseAsset : mailOpenAsset}
+                      alt={isExpanded ? "收起信件" : "展開信件"}
+                    />
+                  </button>
+                  {hasUnreadEmail && (
+                    <div className="email-message-unread-dot" aria-hidden="true">
+                      <Lottie animationData={redDotAnimation} loop={true} />
+                    </div>
+                  )}
+                </div>
+              </div>
 
-            {/* 白色點點動畫（第二段，無限循環） */}
-            <div className="email-lottie-dots">
-              <Lottie animationData={talkPintAnimation} loop={true} lottieRef={dotsLottieRef} />
+              <div className="email-modal-body">
+                <section className="email-modal-message email-modal-message-combined" aria-label="信件內容">
+                  <div className="email-modal-message-row">
+                    <div className="email-modal-message-bg">
+                      <Lottie className="email-modal-lottie" animationData={mailTalkPintAnimation} loop autoplay />
+                    </div>
+                    <p className="email-modal-copy">
+                      <span className="email-modal-copy-first">請記得閱讀注意事項/Q&amp;A</span>
+                      <span className="email-modal-copy-second">有相關問題都能來信問^U^</span>
+                    </p>
+                  </div>
+                </section>
+              </div>
             </div>
           </div>
         </div>
-
-        {/* 關閉按鈕 */}
-        <button className="email-close-button" onClick={onClose}>
-          ×
-        </button>
       </div>
     </div>
   );
 }
 
-function StatusBar({ onBack, onEmailClick }: { onBack: () => void; onEmailClick: () => void }) {
+function UtilityModal({
+  kind,
+  onClose,
+  soundEnabled,
+  musicEnabled,
+  language,
+  onToggleSound,
+  onToggleMusic,
+  onLanguageChange,
+  onPanelSound,
+}: {
+  kind: UtilityModalKind;
+  onClose: () => void;
+  soundEnabled: boolean;
+  musicEnabled: boolean;
+  language: LanguageOption;
+  onToggleSound: () => void;
+  onToggleMusic: () => void;
+  onLanguageChange: (language: LanguageOption) => void;
+  onPanelSound: () => void;
+}) {
+  const titleMap: Record<UtilityModalKind, { eyebrow: string; title: string }> = {
+    about: { eyebrow: "PROFILE", title: "個人介紹" },
+    contact: { eyebrow: "CONTACT", title: "聯絡方式" },
+    settings: { eyebrow: "SYSTEM", title: "設定" },
+  };
+
+  const handleClose = () => {
+    onPanelSound();
+    onClose();
+  };
+
+  return (
+    <div className="utility-modal-overlay" role="presentation" onClick={handleClose}>
+      <article
+        className={`utility-modal utility-modal-${kind}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="utility-modal-title"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <button className="utility-modal-close" type="button" aria-label="關閉彈窗" onClick={handleClose}>×</button>
+        <small className="utility-modal-kicker">{titleMap[kind].eyebrow}</small>
+        <h2 id="utility-modal-title">{titleMap[kind].title}</h2>
+
+        {kind === "about" ? (
+          <div className="utility-modal-body">
+            <p>三伏鳴，主要承接角色插畫、頭像、半身、全身立繪、雙人互動與夢向相關委託。</p>
+            <p>畫面偏好柔和光影、乾淨角色輪廓與帶有收藏感的氛圍表現。若你有明確角色設定、故事片段或想保留的情緒，我會協助整理成可執行的構圖方向。</p>
+          </div>
+        ) : null}
+
+        {kind === "contact" ? (
+          <div className="utility-modal-body">
+            <dl className="utility-contact-list">
+              <div>
+                <dt>委託聯絡</dt>
+                <dd>請先填寫右側「委託單」，送出後可將整理好的內容貼到 Discord 與我聯繫。</dd>
+              </div>
+              <div>
+                <dt>詢問前建議</dt>
+                <dd>可先準備角色參考圖、委託項目、用途、預算範圍與希望完成時間。</dd>
+              </div>
+            </dl>
+          </div>
+        ) : null}
+
+        {kind === "settings" ? (
+          <div className="utility-modal-body utility-settings">
+            <div className="settings-row">
+              <div>
+                <strong>音效</strong>
+                <span>{soundEnabled ? "介面點擊音開啟" : "介面點擊音關閉"}</span>
+              </div>
+              <button
+                className={`settings-toggle${soundEnabled ? " is-on" : ""}`}
+                type="button"
+                aria-pressed={soundEnabled}
+                onClick={onToggleSound}
+              >
+                <span>{soundEnabled ? "ON" : "OFF"}</span>
+              </button>
+            </div>
+            <div className="settings-row">
+              <div>
+                <strong>背景音樂</strong>
+                <span>{musicEnabled ? "背景音樂播放中" : "背景音樂暫停"}</span>
+              </div>
+              <button
+                className={`settings-toggle${musicEnabled ? " is-on" : ""}`}
+                type="button"
+                aria-pressed={musicEnabled}
+                onClick={() => {
+                  onPanelSound();
+                  onToggleMusic();
+                }}
+              >
+                <span>{musicEnabled ? "ON" : "OFF"}</span>
+              </button>
+            </div>
+            <div className="settings-language">
+              <strong>語言</strong>
+              <div className="language-options" role="group" aria-label="語言設定">
+                {languageOptions.map((option) => (
+                  <button
+                    className={language === option.value ? "is-current" : ""}
+                    type="button"
+                    key={option.value}
+                    aria-pressed={language === option.value}
+                    onClick={() => {
+                      onPanelSound();
+                      onLanguageChange(option.value);
+                    }}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </article>
+    </div>
+  );
+}
+
+function StatusBar({
+  onBack,
+  onEmailClick,
+  onOpenUtilityModal,
+  onBackSound,
+  onPanelSound,
+  onMenuClickSound,
+  onSystemSound,
+  hasUnreadEmail = false,
+}: {
+  onBack: () => void;
+  onEmailClick: () => void;
+  onOpenUtilityModal: (kind: UtilityModalKind) => void;
+  onBackSound: () => void;
+  onPanelSound: () => void;
+  onMenuClickSound: () => void;
+  onSystemSound: () => void;
+  hasUnreadEmail?: boolean;
+}) {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isMenuOpen) return;
+
+    const handleDocumentMouseDown = (event: MouseEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) {
+        setIsMenuOpen(false);
+      }
+    };
+
+    const handleDocumentKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleDocumentMouseDown);
+    document.addEventListener("keydown", handleDocumentKeyDown);
+
+    return () => {
+      document.removeEventListener("mousedown", handleDocumentMouseDown);
+      document.removeEventListener("keydown", handleDocumentKeyDown);
+    };
+  }, [isMenuOpen]);
+
+  const handleMenuSelect = (kind: UtilityModalKind) => {
+    onMenuClickSound();
+    onOpenUtilityModal(kind);
+    setIsMenuOpen(false);
+  };
+
+  const handleMenuToggle = () => {
+    onMenuClickSound();
+    setIsMenuOpen((current) => !current);
+  };
+
   return (
     <>
-      <button className="status-back-button" type="button" onClick={onBack}>
+      <button
+        className="status-back-button"
+        type="button"
+        onClick={() => {
+          onBackSound();
+          onBack();
+        }}
+      >
         <img src={backAsset} alt="BACK" />
       </button>
       <div className="status-icons">
-        <img className="status-email" src={emailAsset} alt="Email" onClick={onEmailClick} />
-        <img src={batteryAsset} alt="" />
-        <img src={wifiAsset} alt="" />
-        <img className="item-list" src={itemListAsset} alt="ITEM LIST" />
+        <button
+          className="status-email-button"
+          type="button"
+          onClick={() => {
+            onSystemSound();
+            onEmailClick();
+          }}
+          aria-label="打開信件"
+        >
+          <img className={`status-email${hasUnreadEmail ? " has-unread" : ""}`} src={emailAsset} alt="" aria-hidden="true" />
+          {hasUnreadEmail && (
+            <div className="email-unread-dot">
+              <Lottie animationData={redDotAnimation} loop={true} />
+            </div>
+          )}
+        </button>
+        <button className="status-icon-button status-battery-button" type="button" onClick={onSystemSound} aria-label="Battery status">
+          <Lottie className="status-lottie-icon status-battery-lottie" animationData={batteryAnimation} loop autoplay aria-hidden="true" />
+        </button>
+        <button className="status-icon-button status-wifi-button" type="button" onClick={onSystemSound} aria-label="Wi-Fi status">
+          <Lottie className="status-lottie-icon status-wifi-lottie" animationData={wifiAnimation} loop autoplay aria-hidden="true" />
+        </button>
+        <div className={`status-menu${isMenuOpen ? " is-open" : ""}`} ref={menuRef}>
+          <button
+            className="status-menu-trigger"
+            type="button"
+            aria-expanded={isMenuOpen}
+            aria-controls="status-menu-panel"
+            onClick={handleMenuToggle}
+          >
+            <img className="status-menu-trigger-art" src={itemListAsset} alt="ITEM LIST" />
+            <span className="status-menu-trigger-glow" aria-hidden="true" />
+          </button>
+          {isMenuOpen ? (
+            <div className="status-menu-panel" id="status-menu-panel" role="menu">
+              {statusMenuItems.map((item) => (
+                <button
+                  key={item.modal}
+                  type="button"
+                  role="menuitem"
+                  onPointerEnter={onPanelSound}
+                  onClick={() => handleMenuSelect(item.modal)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
       </div>
     </>
   );
 }
 
-function SideNav({ active, onNavigate }: { active: Screen; onNavigate: (screen: Screen) => void }) {
+function SideNav({
+  active,
+  onNavigate,
+  onHoverSound,
+  onClickSound,
+}: {
+  active: Screen;
+  onNavigate: (screen: Screen) => void;
+  onHoverSound: () => void;
+  onClickSound: () => void;
+}) {
   return (
     <nav className="side-nav animate-fade-in-up delay-300" aria-label="委託導覽">
       {navItems.map((item, i) => (
@@ -331,14 +913,60 @@ function SideNav({ active, onNavigate }: { active: Screen; onNavigate: (screen: 
           style={{ animationDelay: `${0.4 + i * 0.1}s` }}
           key={item.screen}
           type="button"
-          onClick={() => onNavigate(item.screen)}
+          onPointerEnter={onHoverSound}
+          onClick={() => {
+            onClickSound();
+            onNavigate(item.screen);
+          }}
         >
-          {active === item.screen && item.screen === "projects" ? <span aria-hidden="true" className="nav-play" /> : null}
           {item.label}
         </button>
       ))}
     </nav>
   );
+}
+
+async function loadDotLottieAnimation(url: string): Promise<object> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Failed to load dotLottie: ${response.status}`);
+
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  let offset = 0;
+
+  while (offset + 30 <= bytes.length) {
+    const signature =
+      bytes[offset] |
+      (bytes[offset + 1] << 8) |
+      (bytes[offset + 2] << 16) |
+      (bytes[offset + 3] << 24);
+    if (signature !== 0x04034b50) break;
+
+    const compression = bytes[offset + 8] | (bytes[offset + 9] << 8);
+    const compressedSize =
+      bytes[offset + 18] |
+      (bytes[offset + 19] << 8) |
+      (bytes[offset + 20] << 16) |
+      (bytes[offset + 21] << 24);
+    const fileNameLength = bytes[offset + 26] | (bytes[offset + 27] << 8);
+    const extraLength = bytes[offset + 28] | (bytes[offset + 29] << 8);
+    const nameStart = offset + 30;
+    const dataStart = nameStart + fileNameLength + extraLength;
+    const fileName = new TextDecoder().decode(bytes.slice(nameStart, nameStart + fileNameLength));
+    const data = bytes.slice(dataStart, dataStart + compressedSize);
+
+    if (fileName.endsWith(".json") && fileName !== "manifest.json") {
+      const jsonBytes = compression === 8
+        ? new Uint8Array(
+            await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer(),
+          )
+        : data;
+      return JSON.parse(new TextDecoder().decode(jsonBytes)) as object;
+    }
+
+    offset = dataStart + compressedSize;
+  }
+
+  throw new Error("dotLottie animation JSON not found");
 }
 
 function createGyroStyle(album: { themeColor: string }, tilt: { x: number; y: number }) {
@@ -351,10 +979,22 @@ function createGyroStyle(album: { themeColor: string }, tilt: { x: number; y: nu
   } as CSSProperties;
 }
 
-function CdGyroDisplay({ className, albumKey = "portrait" }: { className: string; albumKey?: AlbumKey }) {
+function CdGyroDisplay({
+  className,
+  albumKey = "portrait",
+  transitionKey,
+  onDiscClickSound,
+}: {
+  className: string;
+  albumKey?: AlbumKey;
+  transitionKey?: number;
+  onDiscClickSound?: () => void;
+}) {
   const album = albums[albumKey];
+  const cover = albumCovers[albumKey];
   const { tilt, setTilt, resetTilt } = useCdTilt();
   const style = createGyroStyle(album, tilt);
+  const isTilting = Math.abs(tilt.x) > 0.01 || Math.abs(tilt.y) > 0.01;
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -371,9 +1011,13 @@ function CdGyroDisplay({ className, albumKey = "portrait" }: { className: string
     });
   };
 
+  const handleSoundHit = () => {
+    onDiscClickSound?.();
+  };
+
   return (
     <div
-      className={`cd-gyro-display ${className}`}
+      className={`cd-gyro-display ${className}${isTilting ? " is-tilting" : ""}${transitionKey ? " is-switching" : ""}`}
       style={style}
       onPointerMove={handlePointerMove}
       onPointerLeave={resetTilt}
@@ -382,61 +1026,32 @@ function CdGyroDisplay({ className, albumKey = "portrait" }: { className: string
       <div className="cdg-tilt-shell">
         <img className="cdg-layer cdg-disc-base" src={cdDiscBaseAsset} alt="" />
         <img className="cdg-layer cdg-disc-laser" src={cdDiscLaserAsset} alt="" />
+        <img className="cdg-layer cdg-disc-laser cdg-disc-laser-extra" src={cdDiscLaserAsset} alt="" />
         <img className="cdg-layer cdg-case-base" src={cdCaseBaseAsset} alt="" />
         <img className="cdg-layer cdg-outside-color" src={cdCaseOutsideColorAsset} alt="" />
         <img className="cdg-layer cdg-outside-lin" src={cdCaseOutsideLinAsset} alt="" />
-        <img className="cdg-layer cdg-cover" src={album.cover} alt={album.title} />
+        <img className="cdg-layer cdg-cover" src={cover} alt={album.title} loading="eager" decoding="sync" />
         <img className="cdg-layer cdg-case-shell" src={cdCaseShellAsset} alt="" />
       </div>
+      <div className="cdg-sound-hitbox" aria-hidden="true" onPointerDown={handleSoundHit} />
     </div>
   );
 }
 
 function BrandTitle({ variant = "" }: { variant?: string }) {
-  const [sparkles, setSparkles] = useState<Array<{ id: number; x: number; y: number; size: number }>>([]);
   const [starHidden, setStarHidden] = useState(false);
-  const timerRef = useRef<NodeJS.Timeout>();
-  const reappearTimerRef = useRef<NodeJS.Timeout>();
+  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reappearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    let count = 0;
-    const MAX_SPARKLES = 8;
-    const INTERVAL = 3750;
-
-    const addSparkle = () => {
-      if (count >= MAX_SPARKLES) {
-        count = 0;
-        return;
-      }
-
-      const id = Date.now();
-      setSparkles((prev) => {
-        const active = prev.filter((s) => Date.now() - s.id < 1500);
-        if (active.length >= 2) return prev;
-
-        return [
-          ...active,
-          {
-            id,
-            x: Math.random() * 400 - 50,
-            y: Math.random() * 200 - 50,
-            size: 40 + Math.random() * 40,
-          },
-        ];
-      });
-
-      count++;
-      setTimeout(() => setSparkles((prev) => prev.filter((s) => s.id !== id)), 1500);
-    };
-
-    timerRef.current = setInterval(addSparkle, INTERVAL);
     return () => {
-      clearInterval(timerRef.current);
+      if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
       if (reappearTimerRef.current) clearTimeout(reappearTimerRef.current);
     };
   }, []);
 
   const handleStarClick = () => {
+    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
     setStarHidden(true);
 
     // 3 秒後重新出現
@@ -445,35 +1060,101 @@ function BrandTitle({ variant = "" }: { variant?: string }) {
     }, 3000);
   };
 
+  const handleStarHover = () => {
+    if (starHidden) return;
+    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
+    hoverTimerRef.current = setTimeout(() => {
+      handleStarClick();
+    }, 260);
+  };
+
   return (
     <>
       <h1 className={`brand-title ${variant} animate-fade-in-scale gpu-accelerate`}>三伏鳴</h1>
-      <img
-        className={`star star-title animate-pulse gpu-accelerate ${starHidden ? 'fade-out' : 'reappear'}`}
-        src={starLargeAsset}
-        alt=""
+      <Lottie
+        className={`star star-title animate-pulse gpu-accelerate ${starHidden ? "is-hidden" : "is-visible"}`}
+        animationData={titleStarAnimation}
+        loop
+        autoplay
+        aria-hidden="true"
         onClick={handleStarClick}
-        style={{ display: starHidden ? 'none' : 'block' }}
+        onPointerEnter={handleStarHover}
       />
-      {sparkles.map((s) => (
-        <img
-          key={s.id}
-          className="title-sparkle sparkle gpu-accelerate"
-          src={starLargeAsset}
-          alt=""
-          style={{
-            left: `${76 + s.x}px`,
-            top: `${86 + s.y}px`,
-            width: `${s.size}px`,
-            height: `${s.size}px`,
-          }}
-        />
-      ))}
     </>
   );
 }
 
-function HomeScreen() {
+function HomeScreen({
+  onAlbumDiscClick,
+  onTagHoverSound,
+  onSlideSound,
+}: {
+  onAlbumDiscClick: () => void;
+  onTagHoverSound: () => void;
+  onSlideSound: () => void;
+}) {
+  const [albumIndex, setAlbumIndex] = useState(0);
+  const [visibleAlbumIndex, setVisibleAlbumIndex] = useState(0);
+  const [isAlbumChanging, setIsAlbumChanging] = useState(false);
+  const [isAlbumVisible, setIsAlbumVisible] = useState(true);
+  const [commissionAnimation, setCommissionAnimation] = useState<object | null>(null);
+  const transitionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const albumTransitionIdRef = useRef(0);
+
+  useEffect(() => {
+    let mounted = true;
+
+    void preloadAlbumCovers();
+
+    void loadDotLottieAnimation(commissionDotLottieUrl)
+      .then((animationData) => {
+        if (mounted) setCommissionAnimation(animationData);
+      })
+      .catch(() => {
+        if (mounted) setCommissionAnimation(null);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      albumTransitionIdRef.current += 1;
+      if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
+      if (fadeTimerRef.current) clearTimeout(fadeTimerRef.current);
+    };
+  }, []);
+
+  const changeAlbum = (nextIndex: number) => {
+    if (nextIndex === albumIndex || isAlbumChanging) return;
+
+    const nextAlbumKey = homeAlbumKeys[nextIndex];
+    const nextCover = albumCovers[nextAlbumKey];
+    const transitionId = albumTransitionIdRef.current + 1;
+    albumTransitionIdRef.current = transitionId;
+    onSlideSound();
+    setAlbumIndex(nextIndex);
+    setIsAlbumChanging(true);
+    setIsAlbumVisible(false);
+
+    transitionTimerRef.current = setTimeout(() => {
+      void preloadAlbumCover(nextCover).then(() => {
+        if (albumTransitionIdRef.current !== transitionId) return;
+        setVisibleAlbumIndex(nextIndex);
+        setIsAlbumVisible(true);
+        fadeTimerRef.current = setTimeout(() => setIsAlbumChanging(false), 380);
+      });
+    }, 420);
+  };
+
+  const moveAlbum = (direction: -1 | 1) => {
+    changeAlbum((albumIndex + direction + homeAlbumKeys.length) % homeAlbumKeys.length);
+  };
+
+  const visibleAlbumKey = homeAlbumKeys[visibleAlbumIndex];
   return (
     <>
       <div className="guide-circle home-circle-large" />
@@ -489,7 +1170,12 @@ function HomeScreen() {
           <h2>作品標籤 <span>TAGS</span></h2>
           <div className="tag-grid">
             {tags.map((tag, i) => (
-              <span key={tag} className="animate-fade-in-scale" style={{ animationDelay: `${0.6 + i * 0.05}s` }}>
+              <span
+                key={tag}
+                className="animate-fade-in-scale"
+                style={{ animationDelay: `${0.6 + i * 0.05}s` }}
+                onPointerEnter={onTagHoverSound}
+              >
                 {tag}
               </span>
             ))}
@@ -498,31 +1184,204 @@ function HomeScreen() {
 
         <section className="recent-panel animate-fade-in-up delay-700" aria-label="最近活動">
           <h2>最近活動</h2>
-          <img className="recent-badge animate-pulse" src={dataBadgeAsset} alt="期間限定" />
+          <img className="recent-badge" src={dataBadgeAsset} alt="期間限定" />
           <div className="recent-box" />
         </section>
       </section>
 
       <section className="home-art" aria-label="作品展示">
-        <CdGyroDisplay className="home-cd-display animate-fade-in-scale delay-400" albumKey="portrait" />
+        <CdGyroDisplay
+          className={`home-cd-display${isAlbumVisible ? "" : " is-album-hidden"}`}
+          albumKey={visibleAlbumKey}
+          transitionKey={visibleAlbumIndex}
+          onDiscClickSound={onAlbumDiscClick}
+        />
         <div className="home-cd-stickers" aria-hidden="true">
-          <img className="home-cd-commission-mark animate-fade-in-up delay-600" src={commissionAsset} alt="" />
+          {commissionAnimation ? (
+            <Lottie className="home-cd-commission-mark animate-fade-in-up delay-600" animationData={commissionAnimation} loop autoplay />
+          ) : null}
         </div>
-        <div className="carousel-ui" aria-hidden="true">
-          <span />
-          <strong />
-          <i />
-          <i />
-          <i />
-          <i />
-          <span />
+        <div className="carousel-ui" aria-label="Album carousel">
+          <button className="carousel-arrow carousel-arrow-prev" type="button" aria-label="Previous album" onClick={() => moveAlbum(-1)} />
+          <div className="carousel-dots" role="tablist" aria-label="Albums">
+            {homeAlbumKeys.map((key, index) => (
+              <button
+                key={key}
+                className={index === albumIndex ? "is-active" : ""}
+                type="button"
+                role="tab"
+                aria-selected={index === albumIndex}
+                aria-label={`Show ${albums[key].label}`}
+                onClick={() => changeAlbum(index)}
+              />
+            ))}
+          </div>
+          <button className="carousel-arrow carousel-arrow-next" type="button" aria-label="Next album" onClick={() => moveAlbum(1)} />
         </div>
       </section>
     </>
   );
 }
 
-function ProjectsScreen() {
+function ProjectDetailModal({
+  card,
+  detail,
+  onClose,
+  onSelectCover,
+  onRequestCommission,
+}: {
+  card: (typeof projectCards)[number];
+  detail: ProjectDetail;
+  onClose: () => void;
+  onSelectCover: (albumKey: AlbumKey) => void;
+  onRequestCommission: (commissionId: AlbumKey) => void;
+}) {
+  const commissionLabel = commissionCards.find((item) => item.id === detail.commissionId)?.label ?? card.title;
+
+  return (
+    <div className="project-detail-overlay" role="presentation" onClick={onClose}>
+      <article className="project-detail-modal" role="dialog" aria-modal="true" aria-label={`${card.title} 委託詳情`} onClick={(event) => event.stopPropagation()}>
+        <button className="project-detail-close" type="button" aria-label="關閉委託詳情" onClick={onClose}>×</button>
+        <div className="project-detail-media">
+          <img src={albumCovers[detail.albumKey]} alt="" aria-hidden="true" />
+        </div>
+        <div className="project-detail-copy">
+          <small>{card.eyebrow}</small>
+          <h3>{card.title}</h3>
+          <div className="project-detail-columns">
+            <section>
+              <h4>適合內容</h4>
+              {card.body.map((line) => <p key={line}>{line}</p>)}
+            </section>
+            <section>
+              <h4>不包含 / 注意</h4>
+              {card.foot.map((line) => <p key={line}>{line}</p>)}
+            </section>
+          </div>
+          {card.note ? <p className="project-detail-note">{card.note}</p> : null}
+          <div className="project-detail-gallery" aria-label="作品預覽縮圖">
+            {detail.gallery.map((albumKey) => (
+              <button type="button" key={albumKey} onClick={() => onSelectCover(albumKey)} aria-label={`預覽 ${albums[albumKey].label}`}>
+                <img src={albumCovers[albumKey]} alt="" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+          <button className="project-detail-cta" type="button" onClick={() => onRequestCommission(detail.commissionId)}>
+            我要委託這類
+            <span>{commissionLabel}</span>
+          </button>
+        </div>
+      </article>
+    </div>
+  );
+}
+
+function ProjectsScreen({
+  onAlbumDiscClick,
+  onRequestCommission,
+}: {
+  onAlbumDiscClick: () => void;
+  onRequestCommission: (commissionId: AlbumKey) => void;
+}) {
+  const projectCardsRef = useRef<HTMLDivElement>(null);
+  const projectDragRef = useRef<{ pointerId: number; startX: number; scrollLeft: number; didDrag: boolean } | null>(null);
+  const suppressProjectClickRef = useRef(false);
+  const [activeProjectPage, setActiveProjectPage] = useState(0);
+  const [isProjectDragging, setIsProjectDragging] = useState(false);
+  const [selectedProjectAlbum, setSelectedProjectAlbum] = useState<AlbumKey>("bustup");
+  const [selectedProjectIndex, setSelectedProjectIndex] = useState(1);
+  const [openProjectIndex, setOpenProjectIndex] = useState<number | null>(null);
+  const cardsPerProjectPage = 3;
+  const projectPageCount = Math.ceil(projectCards.length / cardsPerProjectPage);
+  const selectedProjectDetail = projectDetails[selectedProjectIndex] ?? projectDetails[0];
+  const openProjectCard = openProjectIndex == null ? null : projectCards[openProjectIndex];
+  const openProjectDetail = openProjectIndex == null ? null : projectDetails[openProjectIndex];
+
+  const updateProjectPageFromScroll = useCallback(() => {
+    const row = projectCardsRef.current;
+    if (!row) return;
+
+    const maxScrollLeft = row.scrollWidth - row.clientWidth;
+    const nextPage = maxScrollLeft <= 0 ? 0 : Math.round((row.scrollLeft / maxScrollLeft) * (projectPageCount - 1));
+    setActiveProjectPage(nextPage);
+  }, [projectPageCount]);
+
+  const moveProjects = (direction: -1 | 1) => {
+    const row = projectCardsRef.current;
+    const firstCard = row?.querySelector<HTMLElement>(".project-card");
+    if (!row || !firstCard) return;
+
+    const gap = Number.parseFloat(getComputedStyle(row).columnGap || getComputedStyle(row).gap) || 0;
+    const cardStep = firstCard.getBoundingClientRect().width + gap;
+    row.scrollBy({ left: direction * cardStep, behavior: "smooth" });
+  };
+
+  const jumpProjects = (nextPageIndex: number) => {
+    const row = projectCardsRef.current;
+    if (!row) return;
+
+    const maxScrollLeft = row.scrollWidth - row.clientWidth;
+    const targetLeft = projectPageCount <= 1 ? 0 : (maxScrollLeft * nextPageIndex) / (projectPageCount - 1);
+    row.scrollTo({ left: targetLeft, behavior: "smooth" });
+  };
+
+  const startProjectDrag = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    if ((event.target as HTMLElement).closest(".project-card")) return;
+    const row = event.currentTarget;
+    projectDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      scrollLeft: row.scrollLeft,
+      didDrag: false,
+    };
+    suppressProjectClickRef.current = false;
+    setIsProjectDragging(true);
+    row.setPointerCapture(event.pointerId);
+  };
+
+  const moveProjectDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const dragState = projectDragRef.current;
+    if (!dragState || dragState.pointerId !== event.pointerId) return;
+
+    event.preventDefault();
+    if (Math.abs(event.clientX - dragState.startX) > 6) {
+      dragState.didDrag = true;
+      suppressProjectClickRef.current = true;
+    }
+    event.currentTarget.scrollLeft = dragState.scrollLeft - (event.clientX - dragState.startX);
+  };
+
+  const endProjectDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const dragState = projectDragRef.current;
+    if (dragState?.pointerId === event.pointerId) {
+      projectDragRef.current = null;
+      setIsProjectDragging(false);
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+      if (dragState.didDrag) {
+        window.setTimeout(() => {
+          suppressProjectClickRef.current = false;
+        }, 0);
+      }
+    }
+  };
+
+  const showProjectDetail = (index: number) => {
+    if (suppressProjectClickRef.current) return;
+    const detail = projectDetails[index] ?? projectDetails[0];
+    setSelectedProjectIndex(index);
+    setSelectedProjectAlbum(detail.albumKey);
+    setOpenProjectIndex(index);
+    onAlbumDiscClick();
+  };
+
+  const selectProjectCover = (albumKey: AlbumKey) => {
+    setSelectedProjectAlbum(albumKey);
+    onAlbumDiscClick();
+  };
+
   return (
     <>
       <div className="glow glow-left" />
@@ -533,18 +1392,22 @@ function ProjectsScreen() {
       <div className="guide-line projects-guide-line" />
 
       <section className="projects-left" aria-label="委託項目展示">
-        <h1 className="projects-vertical-title">
-          <span>三</span>
-          <span>伏</span>
-          <span>鳴</span>
-        </h1>
+        <img className="projects-front-edge" src={front03Asset} alt="" aria-hidden="true" />
         <img className="projects-star" src={starLargeAsset} alt="" />
-        <CdGyroDisplay className="projects-cd-display" albumKey="bustup" />
-        <div className="project-placeholders" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-          <span />
+        <CdGyroDisplay className="projects-cd-display" albumKey={selectedProjectAlbum} onDiscClickSound={onAlbumDiscClick} />
+        <div className="project-placeholders" aria-label="CD 封面預覽">
+          {selectedProjectDetail.gallery.map((albumKey) => (
+            <button
+              className={`project-cover-thumb${selectedProjectAlbum === albumKey ? " is-active" : ""}`}
+              key={albumKey}
+              type="button"
+              aria-label={`顯示 ${albums[albumKey].label} CD 封面`}
+              aria-pressed={selectedProjectAlbum === albumKey}
+              onClick={() => selectProjectCover(albumKey)}
+            >
+              <img src={albumCovers[albumKey]} alt="" aria-hidden="true" loading="eager" decoding="async" />
+            </button>
+          ))}
         </div>
       </section>
 
@@ -557,10 +1420,25 @@ function ProjectsScreen() {
         <span className="heading-star-left" aria-hidden="true">✦</span>
         <span className="heading-star-right" aria-hidden="true">✦</span>
 
-        <button className="slide-arrow slide-left" type="button" aria-label="上一頁" />
-        <div className="project-card-row">
-          {projectCards.map((card) => (
-            <article className="project-card" key={card.title}>
+        <button className="slide-arrow slide-left" type="button" aria-label="上一頁" onClick={() => moveProjects(-1)} />
+        <div
+          ref={projectCardsRef}
+          className={`project-card-row${isProjectDragging ? " is-dragging" : ""}`}
+          onScroll={updateProjectPageFromScroll}
+          onPointerDown={startProjectDrag}
+          onPointerMove={moveProjectDrag}
+          onPointerUp={endProjectDrag}
+          onPointerCancel={endProjectDrag}
+          onPointerLeave={endProjectDrag}
+        >
+          {projectCards.map((card, index) => (
+            <button
+              className={`project-card${selectedProjectIndex === index ? " is-active" : ""}`}
+              key={card.title}
+              type="button"
+              aria-label={`查看 ${card.title} 詳情`}
+              onClick={() => showProjectDetail(index)}
+            >
               <small>{card.eyebrow}</small>
               <h3>{card.title}</h3>
               <div className="project-card-body">
@@ -568,6 +1446,7 @@ function ProjectsScreen() {
                   <p key={line}>{line}</p>
                 ))}
               </div>
+              {card.note ? <p className="project-card-note">{card.note}</p> : null}
               <div className="project-card-foot">
                 {card.foot.map((line) => (
                   <p key={line}>{line}</p>
@@ -578,28 +1457,42 @@ function ProjectsScreen() {
                   <span key={tag}>{tag}</span>
                 ))}
               </div>
-            </article>
+            </button>
           ))}
         </div>
-        <button className="slide-arrow slide-right" type="button" aria-label="下一頁" />
-        <div className="pager-dots" aria-hidden="true">
-          <strong />
-          <span />
-          <span />
-          <span />
-          <span />
-          <span />
+        <button className="slide-arrow slide-right" type="button" aria-label="下一頁" onClick={() => moveProjects(1)} />
+        <div className="pager-dots" role="tablist" aria-label="委託項目卡片輪播">
+          {Array.from({ length: projectPageCount }, (_, index) => (
+            <button
+              key={`project-page-${index + 1}`}
+              className={index === activeProjectPage ? "is-active" : ""}
+              type="button"
+              role="tab"
+              aria-selected={index === activeProjectPage}
+              aria-label={`顯示第 ${index + 1} 組委託項目`}
+              onClick={() => jumpProjects(index)}
+            />
+          ))}
         </div>
       </section>
+      {openProjectCard && openProjectDetail ? (
+        <ProjectDetailModal
+          card={openProjectCard}
+          detail={openProjectDetail}
+          onClose={() => setOpenProjectIndex(null)}
+          onSelectCover={selectProjectCover}
+          onRequestCommission={onRequestCommission}
+        />
+      ) : null}
     </>
   );
 }
 
-function ProcessScreen() {
+function ProcessScreen({ onAlbumDiscClick }: { onAlbumDiscClick: () => void }) {
   const [showDownCue, setShowDownCue] = useState(false);
   const trackListRef = useRef<HTMLDivElement>(null);
 
-  const checkScroll = () => {
+  const checkScroll = useCallback(() => {
     const list = trackListRef.current;
     if (!list) return;
 
@@ -607,21 +1500,22 @@ function ProcessScreen() {
     const isAtBottom = Math.abs(list.scrollHeight - list.clientHeight - list.scrollTop) < 5;
 
     setShowDownCue(isOverflowing && !isAtBottom);
-  };
+  }, []);
 
   useEffect(() => {
     const list = trackListRef.current;
     if (!list) return;
 
-    checkScroll();
+    const frameId = window.requestAnimationFrame(checkScroll);
     list.addEventListener('scroll', checkScroll);
     window.addEventListener('resize', checkScroll);
 
     return () => {
+      window.cancelAnimationFrame(frameId);
       list.removeEventListener('scroll', checkScroll);
       window.removeEventListener('resize', checkScroll);
     };
-  }, []);
+  }, [checkScroll]);
 
   return (
     <>
@@ -637,7 +1531,7 @@ function ProcessScreen() {
       <section className="process-left" aria-label="委託作品展示">
         <BrandTitle />
         <img className="process-signature" src={signatureAsset} alt="Sanfumeee signature" />
-        <CdGyroDisplay className="process-cd-display" albumKey="fullbody" />
+        <CdGyroDisplay className="process-cd-display" albumKey="fullbody" onDiscClickSound={onAlbumDiscClick} />
         <img className="process-commission-mark" src={commissionAsset} alt="COMMISSION ART WORKS" />
         <div className="notice-card" aria-label="委託注意事項">
           {notes.map((note) => (
@@ -688,7 +1582,7 @@ function ProcessScreen() {
   );
 }
 
-function QaScreen() {
+function QaScreen({ onAlbumDiscClick }: { onAlbumDiscClick: () => void }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [showDownCue, setShowDownCue] = useState(false);
   const faqPanelRef = useRef<HTMLDivElement>(null);
@@ -697,7 +1591,7 @@ function QaScreen() {
     setOpenIndex(openIndex === index ? null : index);
   };
 
-  const checkScroll = () => {
+  const checkScroll = useCallback(() => {
     const panel = faqPanelRef.current;
     if (!panel) return;
 
@@ -707,25 +1601,27 @@ function QaScreen() {
     const isAtBottom = Math.abs(panel.scrollHeight - panel.clientHeight - panel.scrollTop) < 5;
 
     setShowDownCue(isOverflowing && !isAtBottom);
-  };
+  }, []);
 
   useEffect(() => {
-    checkScroll();
-  }, [openIndex]);
+    const frameId = window.requestAnimationFrame(checkScroll);
+    return () => window.cancelAnimationFrame(frameId);
+  }, [checkScroll, openIndex]);
 
   useEffect(() => {
     const panel = faqPanelRef.current;
     if (!panel) return;
 
-    checkScroll();
+    const frameId = window.requestAnimationFrame(checkScroll);
     panel.addEventListener('scroll', checkScroll);
     window.addEventListener('resize', checkScroll);
 
     return () => {
+      window.cancelAnimationFrame(frameId);
       panel.removeEventListener('scroll', checkScroll);
       window.removeEventListener('resize', checkScroll);
     };
-  }, []);
+  }, [checkScroll]);
 
   return (
     <>
@@ -740,7 +1636,7 @@ function QaScreen() {
       <section className="qa-left" aria-label="委託作品展示">
         <BrandTitle />
         <img className="qa-signature" src={signatureAsset} alt="Sanfumeee signature" />
-        <CdGyroDisplay className="qa-cd-display" albumKey="dream" />
+        <CdGyroDisplay className="qa-cd-display" albumKey="dream" onDiscClickSound={onAlbumDiscClick} />
         <img className="qa-commission-mark" src={commissionAsset} alt="COMMISSION ART WORKS" />
       </section>
 
@@ -774,6 +1670,10 @@ function QaScreen() {
 
 function CommissionScreen() {
   const [isCenterScrolling, setIsCenterScrolling] = useState(false);
+  const [commissionForm, setCommissionForm] = useState<CommissionFormState>(() => loadCommissionDraft()?.form ?? emptyCommissionForm);
+  const [selectedCommissionType, setSelectedCommissionType] = useState<string | null>(() => loadCommissionDraft()?.selectedCommissionType ?? null);
+  const [missingFields, setMissingFields] = useState<CommissionFieldName[]>([]);
+  const [submitStatus, setSubmitStatus] = useState<CommissionSubmitStatus>("idle");
   const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -782,11 +1682,73 @@ function CommissionScreen() {
     };
   }, []);
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        COMMISSION_DRAFT_STORAGE_KEY,
+        JSON.stringify({
+          ...commissionForm,
+          selectedCommissionType,
+        })
+      );
+    } catch {
+      // Draft persistence is a convenience only; form submission still works without it.
+    }
+  }, [commissionForm, selectedCommissionType]);
+
   const handleCenterScroll = () => {
     setIsCenterScrolling(true);
     if (scrollTimeoutRef.current) window.clearTimeout(scrollTimeoutRef.current);
     scrollTimeoutRef.current = window.setTimeout(() => setIsCenterScrolling(false), 3000);
   };
+
+  const handleCommissionFieldChange = (field: "nickname" | "contactId" | "details", value: string) => {
+    setSubmitStatus("idle");
+    setMissingFields((current) => current.filter((missingField) => missingField !== field));
+    setCommissionForm((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+  };
+
+  const handleCommissionTypeChange = (label: string) => {
+    setSubmitStatus("idle");
+    setMissingFields((current) => current.filter((missingField) => missingField !== "commissionType"));
+    setSelectedCommissionType(label);
+  };
+
+  const handleSubmitCommission = async () => {
+    const nextMissingFields = getMissingCommissionFields(commissionForm, selectedCommissionType);
+    setMissingFields(nextMissingFields);
+
+    if (nextMissingFields.length > 0 || !selectedCommissionType) {
+      setSubmitStatus("missing");
+      return;
+    }
+
+    try {
+      await copyTextToClipboard(createCommissionSubmissionText(commissionForm, selectedCommissionType));
+      setSubmitStatus("copied");
+    } catch {
+      setSubmitStatus("failed");
+    }
+  };
+
+  const hasMissingField = (field: CommissionFieldName) => missingFields.includes(field);
+  const summaryItems = [
+    { label: "委託項目", value: selectedCommissionType ?? "未填寫" },
+    { label: "聯絡方式", value: commissionForm.contactId.trim() ? `Discord / ${formatSummaryValue(commissionForm.contactId, 12)}` : "未填寫" },
+    { label: "需求描述", value: commissionForm.details.trim() ? `${commissionForm.details.trim().length}/500 字` : "未填寫" },
+    { label: "參考圖", value: "可後續補圖" },
+  ];
+  const submitStatusText =
+    submitStatus === "missing"
+      ? "請先補齊必填欄位，再提交委託。"
+      : submitStatus === "copied"
+        ? "已複製委託內容，請貼到 Discord 與我聯繫。"
+        : submitStatus === "failed"
+          ? "無法自動複製，請手動複製表單內容。"
+          : "送出後即可開始討論您的專屬委託";
 
   return (
     <>
@@ -825,13 +1787,27 @@ function CommissionScreen() {
           <div className="commission-fields commission-fields-top">
             <label>
               <span className="commission-nickname-label">暱稱 / NICKNAME</span>
-              <input type="text" placeholder="請填寫您的暱稱" readOnly />
+              <input
+                type="text"
+                placeholder="請填寫您的暱稱"
+                value={commissionForm.nickname}
+                required
+                aria-invalid={hasMissingField("nickname")}
+                onChange={(e) => handleCommissionFieldChange("nickname", e.target.value)}
+              />
             </label>
             <label>
               <span className="commission-contact-method-label">聯絡方式 / CONTACT METHOD</span>
-              <div className="commission-contact-row" aria-hidden="true">
+              <div className="commission-contact-row">
                 <button type="button">Discord</button>
-                <input type="text" placeholder="請填寫您的 DiscordID" readOnly />
+                <input
+                  type="text"
+                  placeholder="請填寫您的 DiscordID"
+                  value={commissionForm.contactId}
+                  required
+                  aria-invalid={hasMissingField("contactId")}
+                  onChange={(e) => handleCommissionFieldChange("contactId", e.target.value)}
+                />
               </div>
             </label>
           </div>
@@ -844,10 +1820,24 @@ function CommissionScreen() {
             <span>COMMISSION TYPE</span>
           </div>
           <div className="commission-card-row" aria-label="委託項目圖示">
-            {commissionCards.map((card, index) => (
-              <figure className="commission-card" key={card}>
-                <img src={card} alt={`委託項目 ${index + 1}`} />
-              </figure>
+            {commissionCards.map((card) => (
+              <label className="commission-card" key={card.id} htmlFor={`commission-card-${card.id}`}>
+                <input
+                  className="commission-card-input"
+                  id={`commission-card-${card.id}`}
+                  type="radio"
+                  name="commissionType"
+                  value={card.label}
+                  checked={selectedCommissionType === card.label}
+                  aria-invalid={hasMissingField("commissionType")}
+                  onChange={() => handleCommissionTypeChange(card.label)}
+                />
+                <span className="commission-card-tile">
+                  <span className="commission-card-indicator" aria-hidden="true" />
+                  <img src={card.image} alt={card.label} />
+                  <span className="commission-card-label">{card.label}</span>
+                </span>
+              </label>
             ))}
           </div>
           <p className="commission-step-hint">＊點選上方選擇委託項目</p>
@@ -862,9 +1852,17 @@ function CommissionScreen() {
           <div className="commission-fields commission-fields-bottom">
             <label>
               <span className="commission-details-label">請詳細描述您的需求（角色設定、構圖、動作、表情、氛圍、用途、參考作品...等）</span>
-              <textarea placeholder="越詳細越能幫助我理解您的需求！" readOnly rows={5} />
+              <textarea
+                placeholder="越詳細越能幫助我理解您的需求！"
+                rows={5}
+                maxLength={500}
+                value={commissionForm.details}
+                required
+                aria-invalid={hasMissingField("details")}
+                onChange={(e) => handleCommissionFieldChange("details", e.target.value)}
+              />
             </label>
-            <span className="commission-counter">0/500</span>
+            <span className="commission-counter">{commissionForm.details.length}/500</span>
           </div>
         </article>
 
@@ -889,10 +1887,10 @@ function CommissionScreen() {
           <img className="commission-summary-accent" src={commissionSketchAsset} alt="" aria-hidden="true" />
         </header>
         <ul>
-          {summaryRows.map((row) => (
-            <li key={row}>
-              <span className="commission-summary-label">✦ {row}</span>
-              <em>未填寫</em>
+          {summaryItems.map((item) => (
+            <li key={item.label}>
+              <span className="commission-summary-label">✦ {item.label}</span>
+              <em>{item.value}</em>
             </li>
           ))}
         </ul>
@@ -906,19 +1904,31 @@ function CommissionScreen() {
             </li>
           ))}
         </ol>
-        <button className="commission-submit" type="button">提交委託</button>
-        <p className="commission-summary-foot">送出後即可開始討論您的專屬委託</p>
+        <button className="commission-submit" type="button" onClick={handleSubmitCommission}>提交委託</button>
+        <p className="commission-summary-foot" role="status" aria-live="polite">{submitStatusText}</p>
       </aside>
     </>
   );
 }
 
-function CurrentScreen({ screen }: { screen: Screen }) {
-  if (screen === "projects") return <ProjectsScreen />;
-  if (screen === "process") return <ProcessScreen />;
-  if (screen === "qa") return <QaScreen />;
+function CurrentScreen({
+  screen,
+  onAlbumDiscClick,
+  onTagHoverSound,
+  onSlideSound,
+  onRequestCommission,
+}: {
+  screen: Screen;
+  onAlbumDiscClick: () => void;
+  onTagHoverSound: () => void;
+  onSlideSound: () => void;
+  onRequestCommission: (commissionId: AlbumKey) => void;
+}) {
+  if (screen === "projects") return <ProjectsScreen onAlbumDiscClick={onAlbumDiscClick} onRequestCommission={onRequestCommission} />;
+  if (screen === "process") return <ProcessScreen onAlbumDiscClick={onAlbumDiscClick} />;
+  if (screen === "qa") return <QaScreen onAlbumDiscClick={onAlbumDiscClick} />;
   if (screen === "commission") return <CommissionScreen />;
-  return <HomeScreen />;
+  return <HomeScreen onAlbumDiscClick={onAlbumDiscClick} onTagHoverSound={onTagHoverSound} onSlideSound={onSlideSound} />;
 }
 
 function BackgroundGlows() {
@@ -934,17 +1944,25 @@ function BackgroundGlows() {
       let nextParticle: BackgroundGlowParticle | null = null;
 
       for (let attempt = 0; attempt < 36; attempt++) {
-        const maxSize = Math.round(
-          BG_GLOW_MIN_SIZE + Math.pow(Math.random(), 1.7) * (BG_GLOW_MAX_SIZE - BG_GLOW_MIN_SIZE)
-        );
+        // 決定粒子類型：70% 大粒子 (貼近螢幕), 30% 小粒子 (遠處)
+        const isLargeParticle = Math.random() > 0.3;
+        const maxSize = isLargeParticle
+          ? Math.round(650 + Math.random() * 150)  // 650~800px
+          : Math.round(280 + Math.random() * 120); // 280~400px
+
+        // 速度與大小相關：大粒子慢 (10~15s), 小粒子快 (5~8s)
+        const duration = isLargeParticle
+          ? 10 + Math.random() * 5
+          : 5 + Math.random() * 3;
+
         const candidate: BackgroundGlowParticle = {
           id: Date.now() + Math.random(),
-          x: -150 + Math.random() * 430 - maxSize * 0.12,
-          y: 430 + Math.random() * 190 - maxSize * 0.08,
-          tx: 1200 + Math.random() * 680,  // 延伸到右上角
-          ty: -620 - Math.random() * 350,   // 延伸到右上角
-          duration: 14 + Math.random() * 6,  // 延長持續時間
-          delay: Math.random() * 1.2,
+          x: 50 + Math.random() * 200,  // 左邊 50~250px（避免超出左邊界）
+          y: STAGE_HEIGHT - 200 + Math.random() * 100,  // 底部 520~620px（靠近底部）
+          tx: STAGE_WIDTH - 300 - Math.random() * 200,  // 終點 1180~1380px（避免超出右邊界）
+          ty: 100 + Math.random() * 100,  // 終點 100~200px（導覽欄下方）
+          duration,
+          delay: Math.random() * 0.9,
           minSize: BG_GLOW_MIN_SIZE,
           maxSize,
         };
@@ -973,8 +1991,8 @@ function BackgroundGlows() {
     }
 
     const interval = setInterval(() => {
-      if (Math.random() > 0.35) createParticle();
-    }, 2200);
+      if (Math.random() > 0.25) createParticle();
+    }, 1800);
 
     return () => {
       clearInterval(interval);
@@ -986,26 +2004,59 @@ function BackgroundGlows() {
   return (
     <div className="bg-glow-container">
       {particles.map((p) => (
-        <img
+        <div
           key={p.id}
-          className="bg-glow particle gpu-accelerate"
-          src={glowAsset}
-          alt=""
+          className="bg-glow"
           style={{
+            width: `${p.maxSize}px`,
+            height: `${p.maxSize}px`,
             left: `${p.x}px`,
             top: `${p.y}px`,
-            "--tx": `${p.tx}px`,
-            "--ty": `${p.ty}px`,
-            "--glow-max-size": `${p.maxSize}px`,
-            "--glow-min-scale": `${p.minSize / p.maxSize}`,
-            "--glow-rise-scale": `${(p.minSize + (p.maxSize - p.minSize) * 0.26) / p.maxSize}`,
-            "--glow-cruise-scale": `${(p.minSize + (p.maxSize - p.minSize) * 0.48) / p.maxSize}`,
-            "--glow-exit-scale": `${(p.minSize + (p.maxSize - p.minSize) * 0.74) / p.maxSize}`,
-            "--duration": `${p.duration}s`,
-            animationDelay: `${p.delay}s`,
-          } as CSSProperties}
-        />
+            opacity: 0,
+            animation: `glowFloat ${p.duration}s linear ${p.delay}s forwards`,
+            '--tx': `${p.tx - p.x}px`,
+            '--ty': `${p.ty - p.y}px`,
+          } as React.CSSProperties}
+        >
+          <img src={glowAsset} alt="" style={{ width: '100%', height: '100%' }} />
+        </div>
       ))}
+      <style>{`
+        @keyframes glowFloat {
+          0% {
+            opacity: 0;
+            transform: translate(0, 0) scale(0.4);
+          }
+          10% {
+            opacity: 0.7;
+            transform: translate(calc(var(--tx) * 0.1), calc(var(--ty) * 0.1)) scale(0.6);
+          }
+          25% {
+            opacity: 0.85;
+            transform: translate(calc(var(--tx) * 0.25), calc(var(--ty) * 0.25)) scale(0.9);
+          }
+          40% {
+            opacity: 0.85;
+            transform: translate(calc(var(--tx) * 0.4), calc(var(--ty) * 0.4)) scale(1.1);
+          }
+          55% {
+            opacity: 0.85;
+            transform: translate(calc(var(--tx) * 0.55), calc(var(--ty) * 0.55)) scale(1.0);
+          }
+          70% {
+            opacity: 0.6;
+            transform: translate(calc(var(--tx) * 0.7), calc(var(--ty) * 0.7)) scale(0.8);
+          }
+          85% {
+            opacity: 0.3;
+            transform: translate(calc(var(--tx) * 0.85), calc(var(--ty) * 0.85)) scale(0.6);
+          }
+          100% {
+            opacity: 0;
+            transform: translate(var(--tx), var(--ty)) scale(0.5);
+          }
+        }
+      `}</style>
     </div>
   );
 }
@@ -1014,6 +2065,13 @@ export default function Home() {
   const [screen, setScreen] = useState<Screen>(() => screenFromHash());
   const [stageScale, setStageScale] = useState<number>(() => getStageScale());
   const [emailModalOpen, setEmailModalOpen] = useState(false);
+  const [emailRead, setEmailRead] = useState(false);
+  const [utilityModal, setUtilityModal] = useState<UtilityModalKind | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [musicEnabled, setMusicEnabled] = useState(false);
+  const [language, setLanguage] = useState<LanguageOption>("zh-TW");
+  const backgroundMusicRef = useRef<HTMLAudioElement | null>(null);
+  const sounds = useSoundEffects(soundEnabled);
 
   useEffect(() => {
     const updateScale = () => setStageScale(getStageScale());
@@ -1024,10 +2082,71 @@ export default function Home() {
     return () => window.removeEventListener("resize", updateScale);
   }, []);
 
+  useEffect(() => {
+    const blockDefault = (event: Event) => {
+      event.preventDefault();
+    };
+    const blockRightMouse = (event: MouseEvent) => {
+      if (event.button !== 2) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+
+    document.addEventListener("contextmenu", blockDefault, true);
+    document.addEventListener("dragstart", blockDefault, true);
+    document.addEventListener("selectstart", blockDefault, true);
+    document.addEventListener("auxclick", blockDefault, true);
+    document.addEventListener("mousedown", blockRightMouse, true);
+    document.addEventListener("mouseup", blockRightMouse, true);
+
+    return () => {
+      document.removeEventListener("contextmenu", blockDefault, true);
+      document.removeEventListener("dragstart", blockDefault, true);
+      document.removeEventListener("selectstart", blockDefault, true);
+      document.removeEventListener("auxclick", blockDefault, true);
+      document.removeEventListener("mousedown", blockRightMouse, true);
+      document.removeEventListener("mouseup", blockRightMouse, true);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!backgroundMusicRef.current) {
+      const audio = new Audio(backgroundMusicAsset);
+      audio.loop = true;
+      audio.preload = "auto";
+      audio.volume = 0.22;
+      backgroundMusicRef.current = audio;
+    }
+
+    const audio = backgroundMusicRef.current;
+
+    if (musicEnabled) {
+      void audio.play().catch(() => {
+        setMusicEnabled(false);
+      });
+    } else {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+
+    return () => {
+      audio.pause();
+    };
+  }, [musicEnabled]);
+
   const navigate = (nextScreen: Screen) => {
     setScreen(nextScreen);
     const nextHash = nextScreen === "home" ? "" : `#${nextScreen}`;
     window.history.replaceState(null, "", `${window.location.pathname}${nextHash}`);
+  };
+
+  const requestCommission = (commissionId: AlbumKey) => {
+    const commissionLabel = commissionCards.find((card) => card.id === commissionId)?.label;
+    if (commissionLabel) {
+      saveSelectedCommissionType(commissionLabel);
+    }
+    sounds.navClick();
+    navigate("commission");
   };
 
   const stageStyle = { "--stage-scale": stageScale } as CSSProperties;
@@ -1038,19 +2157,93 @@ export default function Home() {
         <section className={`figma-stage ${screen}-stage`}>
           <BackgroundGlows />
           <img className="base-window" src={homeAsset} alt="" />
-          <StatusBar onBack={() => navigate("home")} onEmailClick={() => setEmailModalOpen(true)} />
-          <CurrentScreen screen={screen} />
-          {screen !== "commission" ? <SideNav active={screen} onNavigate={navigate} /> : null}
+          <StatusBar
+            onBack={() => navigate("home")}
+            onEmailClick={() => {
+              setEmailModalOpen(true);
+            }}
+            onOpenUtilityModal={setUtilityModal}
+            onBackSound={sounds.navClick}
+            onPanelSound={sounds.panelClick}
+            onMenuClickSound={sounds.menuClick}
+            onSystemSound={sounds.systemClick}
+            hasUnreadEmail={!emailRead}
+          />
+          <EmailModal
+            key={emailModalOpen ? "email-open" : "email-closed"}
+            isOpen={emailModalOpen}
+            onClose={() => setEmailModalOpen(false)}
+            onToggleSound={sounds.panelClick}
+            hasUnreadEmail={!emailRead}
+            onMarkRead={() => setEmailRead(true)}
+          />
+          {utilityModal ? (
+            <UtilityModal
+              kind={utilityModal}
+              onClose={() => setUtilityModal(null)}
+              soundEnabled={soundEnabled}
+              musicEnabled={musicEnabled}
+              language={language}
+              onToggleSound={() => {
+                sounds.panelClick();
+                setSoundEnabled((current) => !current);
+              }}
+              onToggleMusic={() => setMusicEnabled((current) => !current)}
+              onLanguageChange={setLanguage}
+              onPanelSound={sounds.panelClick}
+            />
+          ) : null}
+          <CurrentScreen
+            screen={screen}
+            onAlbumDiscClick={sounds.albumClick}
+            onTagHoverSound={sounds.navHover}
+            onSlideSound={sounds.panelClick}
+            onRequestCommission={requestCommission}
+          />
           {screen !== "commission" ? (
-            <button className="order-button" type="button" onClick={() => navigate("commission")}>
-              委託單
+            <SideNav active={screen} onNavigate={navigate} onHoverSound={sounds.navHover} onClickSound={sounds.navClick} />
+          ) : null}
+          {screen !== "commission" ? (
+            <button
+              className="order-button"
+              type="button"
+              onPointerEnter={sounds.navHover}
+              onClick={() => {
+                sounds.navClick();
+                navigate("commission");
+              }}
+            >
+              <span className="spark" aria-hidden="true" />
+              <span className="backdrop" aria-hidden="true" />
+              <span className="order-button-text">委託單</span>
+              <span className="particle-pen" aria-hidden="true">
+                {orderButtonParticles.map((particle, index) => (
+                  <span
+                    className="particle"
+                    key={`${particle.x}-${particle.y}-${index}`}
+                    style={
+                      {
+                        "--x": particle.x,
+                        "--y": particle.y,
+                        "--size": particle.size,
+                        "--duration": particle.duration,
+                        "--delay": particle.delay,
+                        "--alpha": particle.alpha,
+                        "--origin-x": `${particle.originX}%`,
+                        "--origin-y": `${particle.originY}%`,
+                      } as CSSProperties
+                    }
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 2.5l1.65 5.35 5.35 1.65-4.25 3.3 1.52 5.2-4.27-3.14-4.25 3.14 1.5-5.2-4.23-3.3 5.33-1.65L12 2.5z" />
+                    </svg>
+                  </span>
+                ))}
+              </span>
             </button>
           ) : null}
         </section>
       </div>
-
-      {/* 信件彈窗 */}
-      <EmailModal isOpen={emailModalOpen} onClose={() => setEmailModalOpen(false)} />
     </main>
   );
 }
