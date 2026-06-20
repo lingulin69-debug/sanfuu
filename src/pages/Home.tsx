@@ -36,7 +36,6 @@ import mailTalkPintAnimation from "../jitter/talk-pint.json";
 import titleStarAnimation from "../jitter/star.json";
 import homeAsset from "../svg/home.svg";
 import itemListAsset from "../svg/web-ITEMLIST.svg";
-import dataBadgeAsset from "../svg/wbe-data01.svg";
 import front05Asset from "../svg/wbe-front05.svg";
 import signatureAsset from "../svg/wbe-name01.svg";
 import front03Asset from "../svg/wbe-front03.svg";
@@ -1197,7 +1196,6 @@ function HomeScreen({
 
         <section className="recent-panel animate-fade-in-up delay-700" aria-label="最近活動">
           <h2>最近活動</h2>
-          <img className="recent-badge" src={dataBadgeAsset} alt="期間限定" />
           <div className="recent-box">
             {recentActivities.map((activity) => (
               <article className="recent-item" key={`${activity.date}-${activity.title}`}>
