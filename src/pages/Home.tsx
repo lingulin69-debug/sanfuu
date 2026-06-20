@@ -61,6 +61,7 @@ const STAGE_HEIGHT = 720;
 const BG_GLOW_MAX_VISIBLE = 6;
 const BG_GLOW_MIN_SIZE = 280;
 const BG_GLOW_PATH_SAMPLES = [0, 0.28, 0.56, 0.74, 1];
+const REDUCED_MOTION_STORAGE_KEY = "sanfumeee-reduced-motion-v1";
 const homeAlbumKeys: AlbumKey[] = ["portrait", "bustup", "fullbody", "couple", "dream", "chibi"];
 
 type BackgroundGlowParticle = {
@@ -95,6 +96,16 @@ function glowsOverlapOnPath(a: BackgroundGlowParticle, b: BackgroundGlowParticle
 function getStageScale(): number {
   if (typeof window === "undefined") return 1;
   return Math.min(window.innerWidth / STAGE_WIDTH, window.innerHeight / STAGE_HEIGHT) * 0.88;
+}
+
+function getInitialReducedMotion(): boolean {
+  if (typeof window === "undefined") return false;
+
+  const savedPreference = window.localStorage.getItem(REDUCED_MOTION_STORAGE_KEY);
+  if (savedPreference === "true") return true;
+  if (savedPreference === "false") return false;
+
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
 
 function screenFromHash(): Screen {
@@ -587,12 +598,14 @@ function EmailModal({
   onToggleSound,
   hasUnreadEmail,
   onMarkRead,
+  reducedMotionEnabled,
 }: {
   isOpen: boolean;
   onClose: () => void;
   onToggleSound: () => void;
   hasUnreadEmail: boolean;
   onMarkRead: () => void;
+  reducedMotionEnabled: boolean;
 }) {
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -629,7 +642,7 @@ function EmailModal({
                   </button>
                   {hasUnreadEmail && (
                     <div className="email-message-unread-dot" aria-hidden="true">
-                      <Lottie animationData={redDotAnimation} loop={true} />
+                      <Lottie animationData={redDotAnimation} loop={!reducedMotionEnabled} autoplay={!reducedMotionEnabled} />
                     </div>
                   )}
                 </div>
@@ -639,7 +652,7 @@ function EmailModal({
                 <section className="email-modal-message email-modal-message-combined" aria-label="信件內容">
                   <div className="email-modal-message-row">
                     <div className="email-modal-message-bg">
-                      <Lottie className="email-modal-lottie" animationData={mailTalkPintAnimation} loop autoplay />
+                      <Lottie className="email-modal-lottie" animationData={mailTalkPintAnimation} loop={!reducedMotionEnabled} autoplay={!reducedMotionEnabled} />
                     </div>
                     <p className="email-modal-copy">
                       <span className="email-modal-copy-first">請記得閱讀注意事項/Q&amp;A</span>
@@ -661,9 +674,11 @@ function UtilityModal({
   onClose,
   soundEnabled,
   musicEnabled,
+  reducedMotionEnabled,
   language,
   onToggleSound,
   onToggleMusic,
+  onToggleReducedMotion,
   onLanguageChange,
   onPanelSound,
 }: {
@@ -671,9 +686,11 @@ function UtilityModal({
   onClose: () => void;
   soundEnabled: boolean;
   musicEnabled: boolean;
+  reducedMotionEnabled: boolean;
   language: LanguageOption;
   onToggleSound: () => void;
   onToggleMusic: () => void;
+  onToggleReducedMotion: () => void;
   onLanguageChange: (language: LanguageOption) => void;
   onPanelSound: () => void;
 }) {
@@ -756,6 +773,23 @@ function UtilityModal({
                 <span>{musicEnabled ? "ON" : "OFF"}</span>
               </button>
             </div>
+            <div className="settings-row">
+              <div>
+                <strong>減少動效</strong>
+                <span>{reducedMotionEnabled ? "停用背景粒子與循環動畫" : "保留完整動態效果"}</span>
+              </div>
+              <button
+                className={`settings-toggle${reducedMotionEnabled ? " is-on" : ""}`}
+                type="button"
+                aria-pressed={reducedMotionEnabled}
+                onClick={() => {
+                  onPanelSound();
+                  onToggleReducedMotion();
+                }}
+              >
+                <span>{reducedMotionEnabled ? "ON" : "OFF"}</span>
+              </button>
+            </div>
             <div className="settings-language">
               <strong>語言</strong>
               <div className="language-options" role="group" aria-label="語言設定">
@@ -791,6 +825,7 @@ function StatusBar({
   onMenuClickSound,
   onSystemSound,
   hasUnreadEmail = false,
+  reducedMotionEnabled,
 }: {
   onBack: () => void;
   onEmailClick: () => void;
@@ -800,6 +835,7 @@ function StatusBar({
   onMenuClickSound: () => void;
   onSystemSound: () => void;
   hasUnreadEmail?: boolean;
+  reducedMotionEnabled: boolean;
 }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -864,15 +900,15 @@ function StatusBar({
           <img className={`status-email${hasUnreadEmail ? " has-unread" : ""}`} src={emailAsset} alt="" aria-hidden="true" />
           {hasUnreadEmail && (
             <div className="email-unread-dot">
-              <Lottie animationData={redDotAnimation} loop={true} />
+              <Lottie animationData={redDotAnimation} loop={!reducedMotionEnabled} autoplay={!reducedMotionEnabled} />
             </div>
           )}
         </button>
         <button className="status-icon-button status-battery-button" type="button" onClick={onSystemSound} aria-label="Battery status">
-          <Lottie className="status-lottie-icon status-battery-lottie" animationData={batteryAnimation} loop autoplay aria-hidden="true" />
+          <Lottie className="status-lottie-icon status-battery-lottie" animationData={batteryAnimation} loop={!reducedMotionEnabled} autoplay={!reducedMotionEnabled} aria-hidden="true" />
         </button>
         <button className="status-icon-button status-wifi-button" type="button" onClick={onSystemSound} aria-label="Wi-Fi status">
-          <Lottie className="status-lottie-icon status-wifi-lottie" animationData={wifiAnimation} loop autoplay aria-hidden="true" />
+          <Lottie className="status-lottie-icon status-wifi-lottie" animationData={wifiAnimation} loop={!reducedMotionEnabled} autoplay={!reducedMotionEnabled} aria-hidden="true" />
         </button>
         <div className={`status-menu${isMenuOpen ? " is-open" : ""}`} ref={menuRef}>
           <button
@@ -1050,7 +1086,7 @@ function CdGyroDisplay({
   );
 }
 
-function BrandTitle({ variant = "" }: { variant?: string }) {
+function BrandTitle({ variant = "", reducedMotionEnabled = false }: { variant?: string; reducedMotionEnabled?: boolean }) {
   const [starHidden, setStarHidden] = useState(false);
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reappearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1086,8 +1122,8 @@ function BrandTitle({ variant = "" }: { variant?: string }) {
       <Lottie
         className={`star star-title animate-pulse gpu-accelerate ${starHidden ? "is-hidden" : "is-visible"}`}
         animationData={titleStarAnimation}
-        loop
-        autoplay
+        loop={!reducedMotionEnabled}
+        autoplay={!reducedMotionEnabled}
         aria-hidden="true"
         onClick={handleStarClick}
         onPointerEnter={handleStarHover}
@@ -1100,10 +1136,12 @@ function HomeScreen({
   onAlbumDiscClick,
   onTagHoverSound,
   onSlideSound,
+  reducedMotionEnabled,
 }: {
   onAlbumDiscClick: () => void;
   onTagHoverSound: () => void;
   onSlideSound: () => void;
+  reducedMotionEnabled: boolean;
 }) {
   const [albumIndex, setAlbumIndex] = useState(0);
   const [visibleAlbumIndex, setVisibleAlbumIndex] = useState(0);
@@ -1174,7 +1212,7 @@ function HomeScreen({
       <div className="guide-line guide-line-title" />
 
       <section className="home-left" aria-label="首頁資訊">
-        <BrandTitle />
+        <BrandTitle reducedMotionEnabled={reducedMotionEnabled} />
         <img className="home-signature animate-fade-in-up delay-300" src={signatureAsset} alt="Sanfumeee signature" />
         <p className="brand-ghost home-ghost animate-fade-in-up delay-400">SANFUMEEE</p>
 
@@ -1217,7 +1255,12 @@ function HomeScreen({
         />
         <div className="home-cd-stickers" aria-hidden="true">
           {commissionAnimation ? (
-            <Lottie className="home-cd-commission-mark animate-fade-in-up delay-600" animationData={commissionAnimation} loop autoplay />
+            <Lottie
+              className="home-cd-commission-mark animate-fade-in-up delay-600"
+              animationData={commissionAnimation}
+              loop={!reducedMotionEnabled}
+              autoplay={!reducedMotionEnabled}
+            />
           ) : null}
         </div>
         <div className="carousel-ui" aria-label="Album carousel">
@@ -1507,7 +1550,7 @@ function ProjectsScreen({
   );
 }
 
-function ProcessScreen({ onAlbumDiscClick }: { onAlbumDiscClick: () => void }) {
+function ProcessScreen({ onAlbumDiscClick, reducedMotionEnabled }: { onAlbumDiscClick: () => void; reducedMotionEnabled: boolean }) {
   const [showDownCue, setShowDownCue] = useState(false);
   const trackListRef = useRef<HTMLDivElement>(null);
 
@@ -1548,7 +1591,7 @@ function ProcessScreen({ onAlbumDiscClick }: { onAlbumDiscClick: () => void }) {
       <p className="brand-ghost process-ghost">SANFUMEEE</p>
 
       <section className="process-left" aria-label="委託作品展示">
-        <BrandTitle />
+        <BrandTitle reducedMotionEnabled={reducedMotionEnabled} />
         <img className="process-signature" src={signatureAsset} alt="Sanfumeee signature" />
         <CdGyroDisplay className="process-cd-display" albumKey="fullbody" onDiscClickSound={onAlbumDiscClick} />
         <img className="process-commission-mark" src={commissionAsset} alt="COMMISSION ART WORKS" />
@@ -1601,7 +1644,7 @@ function ProcessScreen({ onAlbumDiscClick }: { onAlbumDiscClick: () => void }) {
   );
 }
 
-function QaScreen({ onAlbumDiscClick }: { onAlbumDiscClick: () => void }) {
+function QaScreen({ onAlbumDiscClick, reducedMotionEnabled }: { onAlbumDiscClick: () => void; reducedMotionEnabled: boolean }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [showDownCue, setShowDownCue] = useState(false);
   const faqPanelRef = useRef<HTMLDivElement>(null);
@@ -1653,7 +1696,7 @@ function QaScreen({ onAlbumDiscClick }: { onAlbumDiscClick: () => void }) {
       <p className="brand-ghost qa-ghost">SANFUMEEE</p>
 
       <section className="qa-left" aria-label="委託作品展示">
-        <BrandTitle />
+        <BrandTitle reducedMotionEnabled={reducedMotionEnabled} />
         <img className="qa-signature" src={signatureAsset} alt="Sanfumeee signature" />
         <CdGyroDisplay className="qa-cd-display" albumKey="dream" onDiscClickSound={onAlbumDiscClick} />
         <img className="qa-commission-mark" src={commissionAsset} alt="COMMISSION ART WORKS" />
@@ -1673,11 +1716,15 @@ function QaScreen({ onAlbumDiscClick }: { onAlbumDiscClick: () => void }) {
                 type="button"
                 onClick={() => toggleFaq(index)}
                 aria-expanded={openIndex === index}
+                aria-controls={`faq-answer-${index}`}
               >
                 <p>Q. {item.question}</p>
-                <strong aria-hidden="true">+</strong>
+                <strong aria-hidden="true">{openIndex === index ? "−" : "+"}</strong>
               </button>
-              {openIndex === index && item.answer ? <p className="faq-answer">A. {item.answer}</p> : null}
+              <div className="faq-answer" id={`faq-answer-${index}`} hidden={openIndex !== index}>
+                <span>A.</span>
+                <p>{item.answer}</p>
+              </div>
             </article>
           ))}
         </div>
@@ -1953,25 +2000,39 @@ function CurrentScreen({
   onTagHoverSound,
   onSlideSound,
   onRequestCommission,
+  reducedMotionEnabled,
 }: {
   screen: Screen;
   onAlbumDiscClick: () => void;
   onTagHoverSound: () => void;
   onSlideSound: () => void;
   onRequestCommission: (commissionId: AlbumKey) => void;
+  reducedMotionEnabled: boolean;
 }) {
   if (screen === "projects") return <ProjectsScreen onAlbumDiscClick={onAlbumDiscClick} onRequestCommission={onRequestCommission} />;
-  if (screen === "process") return <ProcessScreen onAlbumDiscClick={onAlbumDiscClick} />;
-  if (screen === "qa") return <QaScreen onAlbumDiscClick={onAlbumDiscClick} />;
+  if (screen === "process") return <ProcessScreen onAlbumDiscClick={onAlbumDiscClick} reducedMotionEnabled={reducedMotionEnabled} />;
+  if (screen === "qa") return <QaScreen onAlbumDiscClick={onAlbumDiscClick} reducedMotionEnabled={reducedMotionEnabled} />;
   if (screen === "commission") return <CommissionScreen />;
-  return <HomeScreen onAlbumDiscClick={onAlbumDiscClick} onTagHoverSound={onTagHoverSound} onSlideSound={onSlideSound} />;
+  return (
+    <HomeScreen
+      onAlbumDiscClick={onAlbumDiscClick}
+      onTagHoverSound={onTagHoverSound}
+      onSlideSound={onSlideSound}
+      reducedMotionEnabled={reducedMotionEnabled}
+    />
+  );
 }
 
-function BackgroundGlows() {
+function BackgroundGlows({ reducedMotionEnabled }: { reducedMotionEnabled: boolean }) {
   const [particles, setParticles] = useState<BackgroundGlowParticle[]>([]);
   const particlesRef = useRef<BackgroundGlowParticle[]>([]);
 
   useEffect(() => {
+    if (reducedMotionEnabled) {
+      particlesRef.current = [];
+      return undefined;
+    }
+
     const removalTimeouts: number[] = [];
 
     const createParticle = () => {
@@ -2035,11 +2096,13 @@ function BackgroundGlows() {
       removalTimeouts.forEach((timeoutId) => window.clearTimeout(timeoutId));
       particlesRef.current = [];
     };
-  }, []);
+  }, [reducedMotionEnabled]);
+
+  const visibleParticles = reducedMotionEnabled ? [] : particles;
 
   return (
     <div className="bg-glow-container">
-      {particles.map((p) => (
+      {visibleParticles.map((p) => (
         <div
           key={p.id}
           className="bg-glow"
@@ -2105,6 +2168,7 @@ export default function Home() {
   const [utilityModal, setUtilityModal] = useState<UtilityModalKind | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [musicEnabled, setMusicEnabled] = useState(false);
+  const [reducedMotionEnabled, setReducedMotionEnabled] = useState<boolean>(() => getInitialReducedMotion());
   const [language, setLanguage] = useState<LanguageOption>("zh-TW");
   const backgroundMusicRef = useRef<HTMLAudioElement | null>(null);
   const sounds = useSoundEffects(soundEnabled);
@@ -2144,6 +2208,14 @@ export default function Home() {
       document.removeEventListener("mouseup", blockRightMouse, true);
     };
   }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(REDUCED_MOTION_STORAGE_KEY, String(reducedMotionEnabled));
+    } catch {
+      // Reduced motion still works for the current session without persistence.
+    }
+  }, [reducedMotionEnabled]);
 
   useEffect(() => {
     if (!backgroundMusicRef.current) {
@@ -2190,8 +2262,8 @@ export default function Home() {
   return (
     <main className="portfolio-shell" aria-label="三伏鳴委託靜態網站">
       <div className="stage-viewport" style={stageStyle}>
-        <section className={`figma-stage ${screen}-stage`}>
-          <BackgroundGlows />
+        <section className={`figma-stage ${screen}-stage${reducedMotionEnabled ? " is-reduced-motion" : ""}`}>
+          <BackgroundGlows reducedMotionEnabled={reducedMotionEnabled} />
           <img className="base-window" src={homeAsset} alt="" />
           <StatusBar
             onBack={() => navigate("home")}
@@ -2204,6 +2276,7 @@ export default function Home() {
             onMenuClickSound={sounds.menuClick}
             onSystemSound={sounds.systemClick}
             hasUnreadEmail={!emailRead}
+            reducedMotionEnabled={reducedMotionEnabled}
           />
           <EmailModal
             key={emailModalOpen ? "email-open" : "email-closed"}
@@ -2212,6 +2285,7 @@ export default function Home() {
             onToggleSound={sounds.panelClick}
             hasUnreadEmail={!emailRead}
             onMarkRead={() => setEmailRead(true)}
+            reducedMotionEnabled={reducedMotionEnabled}
           />
           {utilityModal ? (
             <UtilityModal
@@ -2219,12 +2293,14 @@ export default function Home() {
               onClose={() => setUtilityModal(null)}
               soundEnabled={soundEnabled}
               musicEnabled={musicEnabled}
+              reducedMotionEnabled={reducedMotionEnabled}
               language={language}
               onToggleSound={() => {
                 sounds.panelClick();
                 setSoundEnabled((current) => !current);
               }}
               onToggleMusic={() => setMusicEnabled((current) => !current)}
+              onToggleReducedMotion={() => setReducedMotionEnabled((current) => !current)}
               onLanguageChange={setLanguage}
               onPanelSound={sounds.panelClick}
             />
@@ -2235,6 +2311,7 @@ export default function Home() {
             onTagHoverSound={sounds.navHover}
             onSlideSound={sounds.panelClick}
             onRequestCommission={requestCommission}
+            reducedMotionEnabled={reducedMotionEnabled}
           />
           {screen !== "commission" ? (
             <SideNav active={screen} onNavigate={navigate} onHoverSound={sounds.navHover} onClickSound={sounds.navClick} />
